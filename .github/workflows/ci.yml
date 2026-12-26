@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+          cache-dependency-path: requirements-dev.txt
+
+      - name: Install serving and test dependencies
+        run: pip install -r requirements-dev.txt
+
+      - name: Syntax check (compileall)
+        run: python -m compileall -q main.py features.py explain.py db.py fairness.py train.py compare_models.py scripts/verify_metrics_sync.py tests
+
+      - name: Verify README metrics match metrics.json
+        run: python scripts/verify_metrics_sync.py
+
+      - name: Run pytest suite
+        run: python -m pytest -v
+
+      - name: Docker build smoke check (no push)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: false
+          tags: credit-risk-api:ci

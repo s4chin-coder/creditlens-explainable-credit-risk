@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>CreditRisk — Underwriting Workbench</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231d4ed8'/%3E%3Cpath d='M9 21l4.5-6 4 3.5L23 11' stroke='white' stroke-width='2.6' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar__inner">
+    <div class="topbar__left">
+      <a href="/" class="brand">
+        <span class="brand__mark" aria-hidden="true">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="4 17 9.5 11.5 13.5 15 20 7" />
+            <polyline points="15 7 20 7 20 12" />
+          </svg>
+        </span>
+        <span class="brand__text">
+          <span class="brand__name">CreditRisk</span>
+          <span class="brand__tag">Workbench</span>
+        </span>
+      </a>
+
+      <nav class="topbar__nav" aria-label="Primary">
+        <a href="/" class="nav-pill active">Workbench</a>
+        <a href="/history" class="nav-pill">History</a>
+        <a href="/docs" class="nav-pill nav-pill--util">API Docs</a>
+      </nav>
+    </div>
+
+    <div class="status-pill" id="apiStatus" title="Checking model and database health…" aria-live="polite">
+      <span class="status-dot" id="apiDot"></span>
+      <span id="apiStatusText">Connecting…</span>
+    </div>
+  </div>
+</header>
+
+<main class="workspace">
+
+  <!-- Calm inline context bar (values populated dynamically from GET /api/overview) -->
+  <section class="context-bar" aria-label="Model overview">
+    <p class="context-bar__pitch">
+      Application-time default risk · 5-fold Platt XGBoost &amp; live TreeSHAP
+    </p>
+    <div class="context-metrics">
+      <div class="cm-item">
+        <span class="cm-label">ROC-AUC</span>
+        <span class="cm-val" id="ovRoc">—</span>
+      </div>
+      <div class="cm-item">
+        <span class="cm-label">PR-AUC</span>
+        <span class="cm-val" id="ovPr">—</span>
+      </div>
+      <div class="cm-item">
+        <span class="cm-label">Rows</span>
+        <span class="cm-val" id="ovRows">—</span>
+      </div>
+      <div class="cm-item">
+        <span class="cm-label">Model</span>
+        <span class="cm-val" id="ovModel">—</span>
+      </div>
+      <div class="cm-item">
+        <span class="cm-label">
+          Policy
+          <span class="tip-wrap">
+            <button type="button" class="tip-btn" aria-label="About illustrative cost policy">?</button>
+            <span class="tip-bubble">Illustrative business assumption: missing a default (FN) costs 5× rejecting a good applicant (FP). Not real lender LGD / P&amp;L.</span>
+          </span>
+        </span>
+        <span class="cm-val">5:1 Cost*</span>
+      </div>
+    </div>
+  </section>
+
+  <div class="workbench-grid">
+
+    <!-- Left Column: Compact Sticky Application Panel -->
+    <aside class="card app-panel" aria-label="Loan application inputs">
+      <div class="app-panel__head">
+        <h1 class="app-panel__title">New Application</h1>
+        <button type="button" class="btn-text-reset" id="formResetBtn">Reset</button>
+      </div>
+
+      <form id="riskForm">
+        <fieldset class="form-section">
+          <legend>Borrower Profile</legend>
+
+          <div class="field-grid-2">
+            <div class="field-group">
+              <label for="person_age">Age</label>
+              <div class="input-wrap">
+                <input class="control control--mono control--suffix" type="number" id="person_age" name="person_age" min="18" max="100" step="1" value="30" required />
+                <span class="input-suffix">yrs</span>
+              </div>
+            </div>
+
+            <div class="field-group">
+              <label for="person_income">Annual Income</label>
+              <div class="input-wrap">
+                <span class="input-prefix">$</span>
+                <input class="control control--mono control--prefix" type="number" id="person_income" name="person_income" min="0.01" step="any" value="60000" required />
+              </div>
+            </div>
+          </div>
+
+          <div class="field-grid-2">
+            <div class="field-group">
+              <div class="field-label-row">
+                <label for="person_emp_length">
+                  Employment
+                  <span class="tip-wrap">
+                    <button type="button" class="tip-btn" aria-label="About missing employment history">?</button>
+                    <span class="tip-bubble">Missing employment history is explicitly modeled with a binary indicator because it shows a higher observed default rate (31.7% vs 21.6%).</span>
+                  </span>
+                </label>
+                <label class="inline-check" for="person_emp_missing">
+                  <input type="checkbox" id="person_emp_missing" />
+                  <span>Not provided</span>
+                </label>
+              </div>
+              <div class="input-wrap">
+                <input class="control control--mono control--suffix" type="number" id="person_emp_length" name="person_emp_length" min="0" max="60" step="any" value="5" placeholder="Not provided" />
+                <span class="input-suffix">yrs</span>
+              </div>
+            </div>
+
+            <div class="field-group">
+              <label for="person_home_ownership">Home Ownership</label>
+              <select class="control" id="person_home_ownership" name="person_home_ownership" required>
+                <option value="RENT">Renting</option>
+                <option value="MORTGAGE">Mortgage</option>
+                <option value="OWN">Owns outright</option>
+                <option value="OTHER">Other</option>
+              </select>
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset class="form-section">
+          <legend>Loan Request</legend>
+
+          <div class="field-grid-2">
+            <div class="field-group">
+              <label for="loan_amnt">Loan Amount</label>
+              <div class="input-wrap">
+                <span class="input-prefix">$</span>
+                <input class="control control--mono control--prefix" type="number" id="loan_amnt" name="loan_amnt" min="0.01" step="any" value="10000" required />
+              </div>
+            </div>
+
+            <div class="field-group">
+              <label for="loan_intent">Loan Purpose</label>
+              <select class="control" id="loan_intent" name="loan_intent" required>
+                <option value="PERSONAL">Personal</option>
+                <option value="EDUCATION">Education</option>
+                <option value="MEDICAL">Medical</option>
+                <option value="VENTURE">Venture</option>
+                <option value="HOMEIMPROVEMENT">Home improvement</option>
+                <option value="DEBTCONSOLIDATION">Debt consolidation</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="lti-preview">
+            <div class="lti-preview__top">
+              <span class="lti-preview__label">Loan-to-Income</span>
+              <output id="loan_to_income_preview" class="lti-preview__val">16.7%</output>
+            </div>
+            <div class="lti-bar">
+              <div class="lti-bar__fill" id="ltiBarFill"></div>
+            </div>
+            <p class="lti-preview__hint" id="ratioHint">Loan ÷ annual income · recalculated server-side</p>
+          </div>
+        </fieldset>
+
+        <fieldset class="form-section">
+          <legend>Credit History</legend>
+
+          <div class="field-grid-2">
+            <div class="field-group">
+              <label for="cb_person_default_on_file">Prior Default</label>
+              <div class="seg" role="group" aria-label="Prior default on file">
+                <button type="button" class="seg__btn active" id="defToggleN">No</button>
+                <button type="button" class="seg__btn" id="defToggleY">Yes</button>
+              </div>
+              <input type="hidden" id="cb_person_default_on_file" name="cb_person_default_on_file" value="N" />
+            </div>
+
+            <div class="field-group">
+              <label for="cb_person_cred_hist_length">Credit History</label>
+              <div class="input-wrap">
+                <input class="control control--mono control--suffix" type="number" id="cb_person_cred_hist_length" name="cb_person_cred_hist_length" min="0" max="60" step="1" value="6" required />
+                <span class="input-suffix">yrs</span>
+              </div>
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset class="form-section">
+          <legend>
+            Decision Policy
+            <span class="tip-wrap">
+              <button type="button" class="tip-btn" aria-label="About decision cutoff">?</button>
+              <span class="tip-bubble">Under illustrative costs FN=5, FP=1, Bayes cutoff is 1/(1+5) = 16.7%. Empirical OOF cutoff is 16.6%.</span>
+            </span>
+          </legend>
+
+          <div class="field-group">
+            <div class="seg" role="group" aria-label="Decision policy">
+              <button type="button" class="seg__btn active" id="polCost">Cost 5:1</button>
+              <button type="button" class="seg__btn" id="polF1">F1 Optimal</button>
+              <button type="button" class="seg__btn" id="polRef">0.50 Ref</button>
+            </div>
+            <input type="hidden" id="threshold_strategy" name="threshold_strategy" value="cost_based" />
+            <p class="policy-note">Illustrative assumption: missed default = 5× false rejection</p>
+          </div>
+        </fieldset>
+
+        <button type="submit" class="btn-primary" id="submitBtn">
+          <span class="btn-spinner" aria-hidden="true"></span>
+          <span class="btn-label">Assess Credit Risk</span>
+        </button>
+
+        <div class="alert-error" id="errorNote" role="alert" hidden></div>
+      </form>
+    </aside>
+
+    <!-- Right Column: Underline-Tabbed Analysis Stage -->
+    <section class="stage" aria-label="Underwriting analysis stage">
+      <div class="tabs-bar" role="tablist" aria-label="Analysis views">
+        <button type="button" class="tab-btn active" role="tab" aria-selected="true" aria-controls="paneDecision" id="tabDecision">
+          Assessment
+        </button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="paneWhatIf" id="tabWhatIf">
+          <span>What-If Simulator</span>
+          <span class="tab-dot" id="wiDirtyDot" hidden aria-label="Modified from baseline"></span>
+        </button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="paneFairness" id="tabFairness">
+          Fairness Audit
+        </button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="paneInsights" id="tabInsights">
+          Model Insights
+        </button>
+      </div>
+
+      <!-- Tab 1: Assessment -->
+      <div class="tab-pane" id="paneDecision" role="tabpanel" aria-labelledby="tabDecision">
+
+        <div id="decisionEmpty" class="tab-pane">
+          <div class="card assess-welcome">
+            <div class="assess-welcome__left">
+              <span class="welcome-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M3 3v18h18" />
+                  <path d="M7 15l4-4 3 3 5-6" />
+                </svg>
+              </span>
+              <div>
+                <h2>Run a credit assessment</h2>
+                <p>Enter applicant details on the left or preview a live benchmark scenario below.</p>
+              </div>
+            </div>
+            <span class="badge badge--slate">Preview mode · Not saved</span>
+          </div>
+
+          <div class="card scenario-surface">
+            <div class="scenario-surface__head">
+              <h3 class="scenario-surface__title">Benchmark Scenarios</h3>
+              <span class="chip-subtle">5 live cases</span>
+            </div>
+            <div class="scenario-list" id="emptyScenarioList"></div>
+            <p class="scenario-surface__foot">Scenarios run live against the model in preview mode and do not save to History unless you choose to.</p>
+          </div>
+        </div>
+
+        <div class="card predict-loading-card" id="predictSkeleton" hidden aria-hidden="true">
+          <div class="skeleton skeleton--lg"></div>
+          <div class="skeleton" style="width: 72%;"></div>
+          <div class="skeleton" style="width: 88%;"></div>
+          <div class="skeleton" style="width: 60%;"></div>
+        </div>
+
+        <div id="verdict" aria-live="polite" hidden>
+          <div class="demo-banner" id="demoBanner" hidden>
+            <span><strong id="demoBannerTitle">Preview mode</strong> · Not saved to History</span>
+            <div class="wi-actions">
+              <button type="button" class="btn-ghost" id="switchScenariosBtn">Switch Scenario</button>
+              <button type="button" class="btn-outline" id="demoSaveBtn">Save to History</button>
+            </div>
+          </div>
+
+          <div class="card decision-hero">
+            <div class="semi-gauge">
+              <svg viewBox="0 0 220 124" aria-label="Default probability gauge">
+                <path class="semi-gauge__track" d="M 24 110 A 86 86 0 0 1 196 110" />
+                <path class="semi-gauge__fill" id="gaugeFill" d="M 24 110 A 86 86 0 0 1 196 110" />
+                <line class="semi-gauge__tick" id="gaugeThreshold" x1="110" y1="14" x2="110" y2="34" />
+              </svg>
+              <div class="semi-gauge__center">
+                <span class="semi-gauge__num" id="probNumber">0.0%</span>
+                <span class="semi-gauge__cap">Default probability</span>
+              </div>
+            </div>
+
+            <div class="decision-hero__meta">
+              <div class="decision-badges">
+                <span class="decision-stamp" id="stampBadge">APPROVED</span>
+                <span class="tier-pill" id="tierPill">Low Risk</span>
+              </div>
+
+              <div class="metric-chips">
+                <div class="metric-chip">
+                  <span class="metric-chip__label">Active Threshold</span>
+                  <span class="metric-chip__val" id="factThreshold">—</span>
+                </div>
+                <div class="metric-chip">
+                  <span class="metric-chip__label">Policy</span>
+                  <span class="metric-chip__val" id="factPolicy">—</span>
+                </div>
+                <div class="metric-chip">
+                  <span class="metric-chip__label">Server LTI</span>
+                  <span class="metric-chip__val" id="factLti">—</span>
+                </div>
+                <div class="metric-chip">
+                  <span class="metric-chip__label">History Status</span>
+                  <span class="metric-chip__val saved" id="factSaved">—</span>
+                </div>
+              </div>
+
+              <div class="hero-actions">
+                <button type="button" class="btn-ghost" id="copyJsonBtn">Copy JSON</button>
+                <button type="button" class="btn-ghost" id="printMemoBtn">Print Memo</button>
+                <button type="button" class="btn-outline" id="openWhatIfBtn">Open in What-If &rarr;</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card shap-card" style="margin-top: 16px;">
+            <div class="shap-card__head">
+              <h2>
+                Why the Model Decided This
+                <span class="tip-wrap">
+                  <button type="button" class="tip-btn" aria-label="About mean 5-fold raw log-odds">?</button>
+                  <span class="tip-bubble">Exact TreeSHAP values averaged across all 5 deployed XGBoost fold models in raw log-odds margin space.</span>
+                </span>
+              </h2>
+              <span class="space-pill">Mean 5-fold raw log-odds</span>
+            </div>
+
+            <div class="margin-strip">
+              <span>Base margin <strong id="shapBase">—</strong></span>
+              <span class="margin-strip__arrow">&rarr;</span>
+              <span>Final margin <strong id="shapOutput">—</strong></span>
+              <span class="margin-strip__arrow">&rarr;</span>
+              <span>
+                Calibrated probability <strong id="shapCalProb">—</strong>
+                <span class="tip-wrap">
+                  <button type="button" class="tip-btn" aria-label="About Platt scaling">?</button>
+                  <span class="tip-bubble">Each fold maps its raw margin through sigmoid and Platt scaling, then the 5 calibrated probabilities are averaged.</span>
+                </span>
+              </span>
+            </div>
+
+            <div class="shap-legend">
+              <span class="shap-legend__down">&larr; Decreases default risk</span>
+              <span class="shap-legend__mid">0.0 log-odds axis</span>
+              <span class="shap-legend__up">Increases default risk &rarr;</span>
+            </div>
+
+            <div class="shap-chart" id="shapChart"></div>
+            <div class="takeaway-box" id="shapSummary"></div>
+            <p class="shap-footnote" id="shapNote"></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 2: What-If Simulator -->
+      <div class="tab-pane" id="paneWhatIf" role="tabpanel" aria-labelledby="tabWhatIf" hidden>
+        <div class="card assess-welcome" id="whatIfEmpty">
+          <div class="assess-welcome__left">
+            <span class="welcome-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="4" y1="21" x2="4" y2="14" /><line x1="4" y1="10" x2="4" y2="3" />
+                <line x1="12" y1="21" x2="12" y2="12" /><line x1="12" y1="8" x2="12" y2="3" />
+                <line x1="20" y1="21" x2="20" y2="16" /><line x1="20" y1="12" x2="20" y2="3" />
+                <line x1="1" y1="14" x2="7" y2="14" /><line x1="9" y1="8" x2="15" y2="8" /><line x1="17" y1="16" x2="23" y2="16" />
+              </svg>
+            </span>
+            <div>
+              <h2>Run a baseline assessment first</h2>
+              <p>Score an application or select a benchmark scenario to explore live probability and feature sensitivity under the same policy.</p>
+            </div>
+          </div>
+          <button type="button" class="btn-outline" id="wiGoDecisionBtn">Go to Assessment</button>
+        </div>
+
+        <div class="card wi-card-shell" id="whatIfPanel" aria-live="polite" hidden>
+          <div class="wi-head">
+            <div>
+              <h2>Baseline vs What-If</h2>
+              <p>Locked policy: <span id="wiPolicyLabel" class="tabular">Cost 5:1</span> · preview mode until saved</p>
+            </div>
+            <div class="wi-actions">
+              <span class="updating-badge" id="wiUpdating" hidden>Updating…</span>
+              <span class="save-pill" id="wiSaveStatus">Preview mode · Not saved</span>
+              <button type="button" class="btn-outline" id="wiSaveBtn" disabled>Save Scenario</button>
+              <button type="button" class="btn-ghost" id="wiResetBtn">Reset</button>
+            </div>
+          </div>
+
+          <div class="wi-kpis">
+            <div class="kpi-tile">
+              <span class="kpi-tile__label">Baseline Risk</span>
+              <span class="kpi-tile__val" id="wiBaseProb">—</span>
+              <span class="kpi-tile__sub" id="wiBaseDecision">—</span>
+            </div>
+            <div class="kpi-tile">
+              <span class="kpi-tile__label">Scenario Risk</span>
+              <span class="kpi-tile__val" id="wiCurrProb">—</span>
+              <span class="kpi-tile__sub" id="wiCurrDecision">—</span>
+            </div>
+            <div class="kpi-tile">
+              <span class="kpi-tile__label">Change (pp)</span>
+              <span class="delta-pill" id="wiDelta">0.0 pp</span>
+              <span class="kpi-tile__sub">vs baseline</span>
+            </div>
+            <div class="kpi-tile">
+              <span class="kpi-tile__label">Decision</span>
+              <span class="flip-pill" id="wiFlip">No change</span>
+              <span class="kpi-tile__sub" id="wiThrNote">same threshold</span>
+            </div>
+          </div>
+
+          <div class="wi-substrip">
+            <span>Server LTI: <strong id="wiRatio">—</strong></span>
+            <span id="wiEmpStatus">Employment tenure: provided</span>
+          </div>
+
+          <div class="alert-error" id="wiError" role="alert" hidden></div>
+
+          <div class="wi-body-grid">
+            <div class="wi-controls">
+              <div class="wi-ctrl">
+                <div class="wi-ctrl__top">
+                  <label for="wi_loan_amnt">Loan Amount</label>
+                  <input class="control control--mono wi-num" type="number" id="wi_loan_amnt" min="0.01" step="any" />
+                </div>
+                <input class="range" type="range" id="wi_loan_amnt_range" min="500" max="35000" step="500" aria-label="Loan amount slider" />
+              </div>
+
+              <div class="wi-ctrl">
+                <div class="wi-ctrl__top">
+                  <label for="wi_person_income">Annual Income</label>
+                  <input class="control control--mono wi-num" type="number" id="wi_person_income" min="0.01" step="any" />
+                </div>
+                <input class="range" type="range" id="wi_person_income_range" min="10000" max="250000" step="500" aria-label="Annual income slider" />
+              </div>
+
+              <div class="wi-ctrl">
+                <div class="wi-ctrl__top">
+                  <label for="wi_person_emp_length">Employment (yrs)</label>
+                  <input class="control control--mono wi-num" type="number" id="wi_person_emp_length" min="0" max="60" step="any" placeholder="Not provided" />
+                </div>
+                <label class="inline-check" for="wi_emp_missing">
+                  <input type="checkbox" id="wi_emp_missing" />
+                  <span>Not provided</span>
+                </label>
+              </div>
+
+              <div class="wi-ctrl">
+                <div class="wi-ctrl__top">
+                  <label for="wi_cb_person_cred_hist_length">Credit History (yrs)</label>
+                  <input class="control control--mono wi-num" type="number" id="wi_cb_person_cred_hist_length" min="0" max="60" step="1" />
+                </div>
+                <input class="range" type="range" id="wi_cb_person_cred_hist_length_range" min="0" max="30" step="1" aria-label="Credit history slider" />
+              </div>
+
+              <div class="wi-ctrl">
+                <label for="wi_loan_intent">Loan Purpose</label>
+                <select class="control" id="wi_loan_intent">
+                  <option value="PERSONAL">Personal</option>
+                  <option value="EDUCATION">Education</option>
+                  <option value="MEDICAL">Medical</option>
+                  <option value="VENTURE">Venture</option>
+                  <option value="HOMEIMPROVEMENT">Home improvement</option>
+                  <option value="DEBTCONSOLIDATION">Debt consolidation</option>
+                </select>
+              </div>
+
+              <div class="wi-ctrl">
+                <label for="wi_person_home_ownership">Home Ownership</label>
+                <select class="control" id="wi_person_home_ownership">
+                  <option value="RENT">Renting</option>
+                  <option value="MORTGAGE">Mortgage</option>
+                  <option value="OWN">Owns outright</option>
+                  <option value="OTHER">Other</option>
+                </select>
+              </div>
+
+              <div class="wi-ctrl">
+                <label for="wi_cb_person_default_on_file">Prior Default</label>
+                <select class="control" id="wi_cb_person_default_on_file">
+                  <option value="N">No</option>
+                  <option value="Y">Yes</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="wi-shap-box">
+              <div class="shap-card__head">
+                <h3>Updated Feature Impacts</h3>
+                <span class="space-pill">log-odds · Δ vs baseline</span>
+              </div>
+              <div class="margin-strip">
+                <span>Base <strong id="wiShapBase">—</strong></span>
+                <span class="margin-strip__arrow">&rarr;</span>
+                <span>Scenario <strong id="wiShapOutput">—</strong></span>
+              </div>
+              <div class="shap-legend">
+                <span class="shap-legend__down">&larr; Decreases risk</span>
+                <span class="shap-legend__mid">0.0 axis</span>
+                <span class="shap-legend__up">Increases risk &rarr;</span>
+              </div>
+              <div class="shap-chart" id="wiShapChart"></div>
+              <div class="takeaway-box" id="wiShapSummary"></div>
+              <p class="shap-footnote" id="wiShapCaption"></p>
+            </div>
+          </div>
+
+          <p class="amber-callout">What-if changes reflect model sensitivity on historical data, not causal financial advice or guaranteed approval.</p>
+        </div>
+      </div>
+
+      <!-- Tab 3: Fairness Audit -->
+      <div class="tab-pane" id="paneFairness" role="tabpanel" aria-labelledby="tabFairness" hidden>
+        <div class="card fair-card" id="fairnessPanel">
+          <div class="fair-bar">
+            <div>
+              <h2>
+                Fairness Audit
+                <span class="tip-wrap">
+                  <button type="button" class="tip-btn" aria-label="About Disparate Impact">?</button>
+                  <span class="tip-bubble">Approval-rate Disparate Impact compares min(approval) / max(approval). Values below 0.80 trigger review under the four-fifths rule.</span>
+                </span>
+              </h2>
+              <p id="fairnessMeta">Loading held-out test diagnostics…</p>
+            </div>
+            <div class="fair-controls">
+              <div class="seg seg--inline" role="group" aria-label="Audit attribute">
+                <button type="button" class="seg__btn active" id="fairAttrAge">Age Groups</button>
+                <button type="button" class="seg__btn" id="fairAttrIncome">Income Groups</button>
+              </div>
+              <div class="seg seg--inline" role="group" aria-label="Threshold policy">
+                <button type="button" class="seg__btn active" id="fairStratCost">Cost-based 5:1</button>
+                <button type="button" class="seg__btn" id="fairStratF1">F1-optimal</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="alert-error" id="fairError" role="alert" hidden></div>
+
+          <div class="fair-kpis" id="fairKpis">
+            <div class="skeleton skeleton--lg"></div>
+            <div class="skeleton skeleton--lg"></div>
+            <div class="skeleton skeleton--lg"></div>
+          </div>
+          <p class="scope-note" id="fairScopeNote"></p>
+
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th class="left">Group</th>
+                  <th>n</th>
+                  <th>Base Default</th>
+                  <th>Flagged Rate</th>
+                  <th>Approval Rate</th>
+                  <th>TPR</th>
+                  <th>FPR</th>
+                  <th>Precision</th>
+                  <th>Mean Pred (Gap)</th>
+                </tr>
+              </thead>
+              <tbody id="fairTableBody"></tbody>
+            </table>
+          </div>
+
+          <div class="caveat-card">
+            <strong id="fairRegNote"></strong>
+            <div id="fairCaveats"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 4: Model Insights -->
+      <div class="tab-pane" id="paneInsights" role="tabpanel" aria-labelledby="tabInsights" hidden>
+        <div class="alert-error" id="insightsError" role="alert" hidden></div>
+
+        <div class="insights-grid">
+          <div class="card insight-card">
+            <h3>Leakage Removal Benchmark</h3>
+            <p class="insight-card__sub">Same split, seed, and frozen hyperparameters — isolating removal of lender-assigned loan grade and interest rate.</p>
+            <div class="leak-compare" id="leakCompare"></div>
+            <p class="shap-footnote" id="leakDeltaNote"></p>
+          </div>
+
+          <div class="card insight-card">
+            <h3>Threshold Policy Comparison</h3>
+            <p class="insight-card__sub" id="thrCostNote">Held-out test results under illustrative 5:1 cost assumption.</p>
+            <div class="table-wrap">
+              <table class="data-table" style="min-width: 420px;">
+                <thead>
+                  <tr>
+                    <th class="left">Policy</th>
+                    <th>Thr.</th>
+                    <th>Prec.</th>
+                    <th>Recall</th>
+                    <th>Cost/App</th>
+                  </tr>
+                </thead>
+                <tbody id="thrCompareBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="card insight-card">
+          <h3>5-Model Benchmark (OOF Selection, Unbiased Test Report)</h3>
+          <p class="insight-card__sub" id="championRationale">Loading comparison results…</p>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th class="left">Model</th>
+                  <th>Calibrator</th>
+                  <th>OOF PR-AUC</th>
+                  <th>OOF Brier</th>
+                  <th>OOF ECE</th>
+                  <th>Test PR-AUC</th>
+                  <th>Test ROC-AUC</th>
+                  <th>Size</th>
+                  <th>Latency</th>
+                </tr>
+              </thead>
+              <tbody id="modelCompareBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="plots-grid" id="plotsGrid"></div>
+      </div>
+    </section>
+
+  </div>
+</main>
+
+<!-- Scenarios Switcher Modal -->
+<div class="modal-backdrop" id="demoModal" hidden role="dialog" aria-modal="true" aria-labelledby="demoModalTitle">
+  <div class="modal-dialog">
+    <div class="modal-head">
+      <div>
+        <h2 id="demoModalTitle">Benchmark Scenarios</h2>
+        <p>Run any scenario live in preview mode without saving to History.</p>
+      </div>
+      <button type="button" class="btn-ghost" id="closeDemosBtn" aria-label="Close scenarios">Close</button>
+    </div>
+    <div class="scenario-surface" style="border: 1px solid var(--border); border-radius: 10px;">
+      <div class="scenario-list" id="modalScenarioList"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Plot Lightbox Modal -->
+<div class="modal-backdrop" id="lightboxModal" hidden role="dialog" aria-modal="true" aria-labelledby="lightboxTitle">
+  <div class="modal-dialog modal-dialog--img">
+    <div class="modal-head">
+      <div>
+        <h2 id="lightboxTitle">Diagnostic Plot</h2>
+        <p id="lightboxCap"></p>
+      </div>
+      <button type="button" class="btn-ghost" id="closeLightboxBtn" aria-label="Close plot preview">Close</button>
+    </div>
+    <img class="lightbox-img" id="lightboxImg" alt="Model diagnostic plot" src="" />
+  </div>
+</div>
+
+<div class="toast-container" id="toastContainer" aria-live="polite" aria-atomic="false"></div>
+
+<footer class="site-foot">
+  <span>Kaggle Credit Risk Dataset (~32k USD loans) · Zero PII · <span id="footModelMeta">leak_free_xgb_v1</span> · Educational project, not real lending or financial advice.</span>
+  <nav class="foot-links" aria-label="Footer">
+    <a href="/history">History</a>
+    <a href="/docs">API Docs</a>
+    <a href="/health">Health</a>
+    <a href="/api/overview">Overview JSON</a>
+  </nav>
+</footer>
+
+<script src="script.js"></script>
+</body>
+</html>

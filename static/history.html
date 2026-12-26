@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>CreditRisk — Prediction History</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231d4ed8'/%3E%3Cpath d='M9 21l4.5-6 4 3.5L23 11' stroke='white' stroke-width='2.6' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar__inner">
+    <div class="topbar__left">
+      <a href="/" class="brand">
+        <span class="brand__mark" aria-hidden="true">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="4 17 9.5 11.5 13.5 15 20 7" />
+            <polyline points="15 7 20 7 20 12" />
+          </svg>
+        </span>
+        <span class="brand__text">
+          <span class="brand__name">CreditRisk</span>
+          <span class="brand__tag">Workbench</span>
+        </span>
+      </a>
+
+      <nav class="topbar__nav" aria-label="Primary">
+        <a href="/" class="nav-pill">Workbench</a>
+        <a href="/history" class="nav-pill active">History</a>
+        <a href="/docs" class="nav-pill nav-pill--util">API Docs</a>
+      </nav>
+    </div>
+
+    <div class="status-pill" id="histStatusPill" title="SQLite audit log connection status" aria-live="polite">
+      <span class="status-dot" id="histDot"></span>
+      <span id="histStatusText">Connecting…</span>
+    </div>
+  </div>
+</header>
+
+<main class="workspace">
+
+  <div class="page-head">
+    <div>
+      <h1>Prediction History</h1>
+      <p>Anonymized SQLite audit log of scored applications and saved What-If scenarios — zero PII stored.</p>
+    </div>
+    <a href="/" class="btn-link-cta">&larr; New Assessment</a>
+  </div>
+
+  <section class="hist-kpi-row" aria-label="Overall summary metrics">
+    <div class="card hist-kpi">
+      <div>
+        <div class="hist-kpi__label">Total Saved</div>
+        <div class="hist-kpi__val" id="kpiTotal">—</div>
+      </div>
+      <span class="hist-kpi__icon blue" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+      </span>
+    </div>
+
+    <div class="card hist-kpi">
+      <div>
+        <div class="hist-kpi__label">Rejected / Flagged</div>
+        <div class="hist-kpi__val rose" id="kpiFlagged">—</div>
+      </div>
+      <span class="hist-kpi__icon rose" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+      </span>
+    </div>
+
+    <div class="card hist-kpi">
+      <div>
+        <div class="hist-kpi__label">Approved</div>
+        <div class="hist-kpi__val emerald" id="kpiApproved">—</div>
+      </div>
+      <span class="hist-kpi__icon emerald" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+      </span>
+    </div>
+
+    <div class="card hist-kpi">
+      <div>
+        <div class="hist-kpi__label">Avg Default Risk</div>
+        <div class="hist-kpi__val" id="kpiAvgProb">—</div>
+      </div>
+      <span class="hist-kpi__icon" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+      </span>
+    </div>
+  </section>
+
+  <section class="card hist-panel">
+    <div class="hist-toolbar">
+      <div class="hist-filters">
+        <label class="hist-filter" for="filterDecision">
+          <span>Decision</span>
+          <select id="filterDecision" class="control">
+            <option value="">All decisions</option>
+            <option value="approve">Approve</option>
+            <option value="reject">Reject</option>
+          </select>
+        </label>
+        <label class="hist-filter" for="filterStrategy">
+          <span>Policy</span>
+          <select id="filterStrategy" class="control">
+            <option value="">All policies</option>
+            <option value="cost_based">Cost-based 5:1</option>
+            <option value="f1">F1 Optimal</option>
+            <option value="default_05">0.50 Reference</option>
+          </select>
+        </label>
+        <label class="hist-filter" for="filterSource">
+          <span>Source</span>
+          <select id="filterSource" class="control">
+            <option value="">All sources</option>
+            <option value="prediction">Live</option>
+            <option value="what_if_scenario">Scenario</option>
+          </select>
+        </label>
+        <button type="button" class="btn-ghost" id="resetFiltersBtn">Reset Filters</button>
+        <button type="button" class="btn-ghost" id="refreshBtn">Refresh</button>
+      </div>
+
+      <div class="hist-toolbar__right">
+        <span class="hist-count" id="histCount">0 matching records</span>
+      </div>
+    </div>
+
+    <div class="alert-error" id="histError" role="alert" hidden></div>
+
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th class="left">ID</th>
+            <th class="left">Timestamp (UTC)</th>
+            <th class="left">Source</th>
+            <th>Loan Amount</th>
+            <th>Income</th>
+            <th>LTI</th>
+            <th>Default Risk</th>
+            <th>Decision</th>
+            <th>Policy</th>
+            <th>Details</th>
+          </tr>
+        </thead>
+        <tbody id="histTableBody"></tbody>
+      </table>
+    </div>
+
+    <div class="hist-empty" id="histEmpty" hidden>
+      <p>No saved predictions match the current filters yet.</p>
+      <a href="/" class="btn-link-cta">Score an Application</a>
+    </div>
+
+    <div class="hist-pager">
+      <span class="hist-page-info" id="pageInfo">Showing 0 of 0</span>
+      <div class="hist-toolbar__right">
+        <button type="button" class="btn-ghost" id="prevBtn" disabled>Previous</button>
+        <button type="button" class="btn-ghost" id="nextBtn" disabled>Next</button>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-foot">
+  <span>Kaggle Credit Risk Dataset (USD) · Zero PII · Educational portfolio project, not real lending or financial advice.</span>
+  <nav class="foot-links" aria-label="Footer">
+    <a href="/">Underwrite</a>
+    <a href="/docs">API Docs</a>
+    <a href="/health">Health</a>
+    <a href="/api/overview">Overview JSON</a>
+  </nav>
+</footer>
+
+<script src="/history.js"></script>
+</body>
+</html>

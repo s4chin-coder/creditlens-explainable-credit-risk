@@ -1,0 +1,33 @@
+.git
+.github
+venv/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ipynb_checkpoints/
+.env
+.DS_Store
+
+# SQLite runtime files
+data/
+*.db
+*.db-wal
+*.db-shm
+
+# Not needed at serving runtime
+credit_risk_dataset.csv
+credit_risk_model.pkl
+best_threshold.pkl
+Credit_Risk.ipynb
+train.py
+compare_models.py
+fairness.py
+scripts/
+tests/
+assets/
+README.md
+requirements-train.txt
+requirements-dev.txt
+pytest.ini
+render.yaml

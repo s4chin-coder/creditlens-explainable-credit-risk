@@ -1,0 +1,1990 @@
+{
+  "meta": {
+    "phase": "phase_1_fix_a_fix_b",
+    "timestamp_utc": "2026-12-26T09:53:14.952340+00:00",
+    "seed": 42,
+    "python_version": "3.12.1 (tags/v3.12.1:2305ca5, Dec  7 2023, 22:03:25) [MSC v.1937 64 bit (AMD64)]",
+    "packages": {
+      "numpy": "2.1.3",
+      "pandas": "2.2.3",
+      "scikit-learn": "1.6.1",
+      "xgboost": "3.4.1",
+      "joblib": "1.4.2"
+    },
+    "model_architecture": "5-fold CalibratedClassifierCV(method='sigmoid') over XGBClassifier (Logistic Regression is a standalone baseline, NOT ensembled).",
+    "cv_scheme": "Single StratifiedKFold(n_splits=5, shuffle=True, random_state=42) shared across OOF uncalibrated predictions, nested-free cross-fitted Platt calibration, and final CalibratedClassifierCV(cv=cv).",
+    "calibration_formula": "expit(-(a_ * p_raw + b_)) = 1 / (1 + exp(a_ * p_raw + b_))",
+    "calibration_method": "sigmoid",
+    "xgboost_params_frozen": {
+      "n_estimators": 442,
+      "max_depth": 8,
+      "learning_rate": 0.02906750508580709,
+      "subsample": 0.8918424713352255,
+      "colsample_bytree": 0.8493192507310232,
+      "min_child_weight": 8,
+      "gamma": 1.654490124263246,
+      "random_state": 42,
+      "n_jobs": -1
+    },
+    "scale_pos_weight": 3.572663139329806,
+    "cost_assumption": {
+      "cost_fn": 5.0,
+      "cost_fp": 1.0,
+      "label": "illustrative business assumption (not real lender LGD/P&L)"
+    },
+    "notes": [
+      "Phase 1 intentionally leaves main.py, static/, README.md, and SHAP plots unchanged until Phase 2.",
+      "main.py currently expects loan_grade and loan_int_rate and will be updated in Phase 2."
+    ]
+  },
+  "data_summary": {
+    "cleaning_audit": {
+      "raw_rows": 32581,
+      "drops": {
+        "exact_duplicates": 165,
+        "invalid_age": 5,
+        "invalid_emp_length": 2,
+        "non_positive_income": 0,
+        "non_positive_loan_amnt": 0
+      },
+      "after": {
+        "exact_duplicates": 32416,
+        "invalid_age": 32411,
+        "invalid_emp_length": 32409,
+        "non_positive_income": 32409,
+        "non_positive_loan_amnt": 32409
+      },
+      "cleaned_rows": 32409,
+      "total_dropped": 172,
+      "default_count": 7088,
+      "repaid_count": 25321,
+      "default_rate": 0.2187046807985436,
+      "notes": {
+        "emp_length_missing_count": 887,
+        "emp_length_missing_default_rate": 0.31679819616685456,
+        "emp_length_present_default_rate": 0.21594441977031914,
+        "loan_int_rate_missing_count": 3094,
+        "cred_hist_gt_age_minus_18_kept": 773,
+        "cred_hist_gt_age_minus_14_kept": 0,
+        "grade_AB_default_on_file_Y": 0,
+        "raw_loan_percent_income_diff_gt_001": 388,
+        "raw_loan_percent_income_max_abs_diff": 0.09338235294117647
+      }
+    },
+    "split": {
+      "test_size": 0.2,
+      "train_rows": 25927,
+      "train_positives": 5670,
+      "train_default_rate": 0.21869093994677363,
+      "test_rows": 6482,
+      "test_positives": 1418,
+      "test_default_rate": 0.218759642085776
+    },
+    "features": {
+      "raw_leak_free": [
+        "person_age",
+        "person_income",
+        "person_emp_length",
+        "loan_amnt",
+        "cb_person_cred_hist_length",
+        "person_home_ownership",
+        "loan_intent",
+        "cb_person_default_on_file"
+      ],
+      "leakage_removed": [
+        "loan_grade",
+        "loan_int_rate"
+      ],
+      "raw_redundant_dropped": [
+        "loan_percent_income"
+      ],
+      "derived_in_pipeline": [
+        "loan_to_income"
+      ],
+      "numeric_leak_free": [
+        "person_age",
+        "person_income",
+        "person_emp_length",
+        "loan_amnt",
+        "cb_person_cred_hist_length",
+        "loan_to_income"
+      ],
+      "categorical_leak_free": [
+        "person_home_ownership",
+        "loan_intent",
+        "cb_person_default_on_file"
+      ]
+    }
+  },
+  "legacy_pre_phase1": {
+    "note": "Pre-Phase-1 run with loan_grade, loan_int_rate, raw loan_percent_income, F1 threshold.",
+    "logistic_regression": {
+      "roc_auc": 0.8715641481560705,
+      "pr_auc": 0.7081974594210094,
+      "precision": 0.5388726919339164,
+      "recall": 0.7820874471086037,
+      "f1": 0.6380897583429229,
+      "threshold": 0.5
+    },
+    "xgboost_calibrated": {
+      "roc_auc": 0.9531227370058177,
+      "pr_auc": 0.9121576459432288,
+      "precision": 0.9474145486415425,
+      "recall": 0.7623413258110014,
+      "f1": 0.8448612739351309,
+      "threshold": 0.5609239647872377
+    }
+  },
+  "fix_a_leakage_benchmark": {
+    "full_logistic_regression": {
+      "roc_auc": 0.8746298437823783,
+      "pr_auc": 0.7121085230197733,
+      "brier": 0.13777821984125324,
+      "precision": 0.5433186490455213,
+      "recall": 0.7827926657263752,
+      "f1": 0.6414331118173938,
+      "threshold": 0.5,
+      "confusion_matrix": {
+        "tn": 4131,
+        "fp": 933,
+        "fn": 308,
+        "tp": 1110
+      },
+      "total_cost": 2473.0,
+      "cost_per_applicant": 0.38151804998457267,
+      "oof_roc_auc": 0.8732266913373031,
+      "oof_pr_auc": 0.7241833155600037,
+      "oof_brier": 0.1370105154657642,
+      "top_10_features": [
+        {
+          "feature": "loan_grade_G",
+          "coefficient": 2.730000713707987
+        },
+        {
+          "feature": "loan_grade_A",
+          "coefficient": -1.9257257438785391
+        },
+        {
+          "feature": "loan_grade_B",
+          "coefficient": -1.7023963774562918
+        },
+        {
+          "feature": "person_home_ownership_OWN",
+          "coefficient": -1.5019784405616075
+        },
+        {
+          "feature": "loan_grade_C",
+          "coefficient": -1.4628142004356937
+        },
+        {
+          "feature": "loan_to_income",
+          "coefficient": 1.4581902072617812
+        },
+        {
+          "feature": "loan_grade_F",
+          "coefficient": 1.2128196222748533
+        },
+        {
+          "feature": "person_home_ownership_RENT",
+          "coefficient": 0.9053073446771518
+        },
+        {
+          "feature": "loan_grade_E",
+          "coefficient": 0.8511473841804271
+        },
+        {
+          "feature": "loan_amnt",
+          "coefficient": -0.7505737604153413
+        }
+      ],
+      "n_transformed_features": 28,
+      "transformed_feature_names": [
+        "person_age",
+        "person_income",
+        "person_emp_length",
+        "loan_amnt",
+        "cb_person_cred_hist_length",
+        "loan_to_income",
+        "loan_int_rate",
+        "missingindicator_person_emp_length",
+        "missingindicator_loan_int_rate",
+        "person_home_ownership_MORTGAGE",
+        "person_home_ownership_OTHER",
+        "person_home_ownership_OWN",
+        "person_home_ownership_RENT",
+        "loan_intent_DEBTCONSOLIDATION",
+        "loan_intent_EDUCATION",
+        "loan_intent_HOMEIMPROVEMENT",
+        "loan_intent_MEDICAL",
+        "loan_intent_PERSONAL",
+        "loan_intent_VENTURE",
+        "cb_person_default_on_file_N",
+        "cb_person_default_on_file_Y",
+        "loan_grade_A",
+        "loan_grade_B",
+        "loan_grade_C",
+        "loan_grade_D",
+        "loan_grade_E",
+        "loan_grade_F",
+        "loan_grade_G"
+      ]
+    },
+    "full_xgboost_calibrated": {
+      "roc_auc": 0.9517212124858233,
+      "pr_auc": 0.9104438708835368,
+      "brier": 0.051764236354709676,
+      "precision": 0.9654859218891917,
+      "recall": 0.7496473906911142,
+      "f1": 0.8439857086145296,
+      "threshold": 0.6605438819553484,
+      "confusion_matrix": {
+        "tn": 5026,
+        "fp": 38,
+        "fn": 355,
+        "tp": 1063
+      },
+      "total_cost": 1813.0,
+      "cost_per_applicant": 0.2796976241900648,
+      "oof_roc_auc": 0.9480529603762725,
+      "oof_pr_auc": 0.9034325979189696,
+      "oof_brier": 0.05558305547807875,
+      "oof_raw_brier": 0.06491685789613554,
+      "oof_mean_prob": 0.21871298410012,
+      "test_mean_prob": 0.22138735114209132,
+      "top_10_features": [
+        {
+          "feature": "loan_grade_D",
+          "importance": 0.13532699644565582
+        },
+        {
+          "feature": "person_home_ownership_RENT",
+          "importance": 0.08383692055940628
+        },
+        {
+          "feature": "loan_grade_C",
+          "importance": 0.06743708997964859
+        },
+        {
+          "feature": "loan_to_income",
+          "importance": 0.0569048635661602
+        },
+        {
+          "feature": "loan_grade_E",
+          "importance": 0.056617289781570435
+        },
+        {
+          "feature": "loan_grade_A",
+          "importance": 0.056498121470212936
+        },
+        {
+          "feature": "person_home_ownership_OWN",
+          "importance": 0.051781557500362396
+        },
+        {
+          "feature": "loan_int_rate",
+          "importance": 0.04504981264472008
+        },
+        {
+          "feature": "loan_grade_F",
+          "importance": 0.04466851428151131
+        },
+        {
+          "feature": "loan_intent_HOMEIMPROVEMENT",
+          "importance": 0.039547376334667206
+        }
+      ],
+      "transformed_feature_names": [
+        "person_age",
+        "person_income",
+        "person_emp_length",
+        "loan_amnt",
+        "cb_person_cred_hist_length",
+        "loan_to_income",
+        "loan_int_rate",
+        "missingindicator_person_emp_length",
+        "missingindicator_loan_int_rate",
+        "person_home_ownership_MORTGAGE",
+        "person_home_ownership_OTHER",
+        "person_home_ownership_OWN",
+        "person_home_ownership_RENT",
+        "loan_intent_DEBTCONSOLIDATION",
+        "loan_intent_EDUCATION",
+        "loan_intent_HOMEIMPROVEMENT",
+        "loan_intent_MEDICAL",
+        "loan_intent_PERSONAL",
+        "loan_intent_VENTURE",
+        "cb_person_default_on_file_N",
+        "cb_person_default_on_file_Y",
+        "loan_grade_A",
+        "loan_grade_B",
+        "loan_grade_C",
+        "loan_grade_D",
+        "loan_grade_E",
+        "loan_grade_F",
+        "loan_grade_G"
+      ],
+      "n_transformed_features": 28,
+      "fold_calibrators": [
+        {
+          "fold": 0,
+          "a_": -7.998739085985457,
+          "b_": 4.480298974404986
+        },
+        {
+          "fold": 1,
+          "a_": -7.565530634385368,
+          "b_": 4.368934114095336
+        },
+        {
+          "fold": 2,
+          "a_": -7.490143463193417,
+          "b_": 4.438869358930022
+        },
+        {
+          "fold": 3,
+          "a_": -7.456750557787514,
+          "b_": 4.319408239436909
+        },
+        {
+          "fold": 4,
+          "a_": -7.870891202572754,
+          "b_": 4.570112606366303
+        }
+      ]
+    },
+    "leak_free_logistic_regression": {
+      "roc_auc": 0.812174546621301,
+      "pr_auc": 0.6222961762374178,
+      "brier": 0.17107409293035308,
+      "precision": 0.4493927125506073,
+      "recall": 0.7045133991537377,
+      "f1": 0.5487503433122769,
+      "threshold": 0.5,
+      "confusion_matrix": {
+        "tn": 3840,
+        "fp": 1224,
+        "fn": 419,
+        "tp": 999
+      },
+      "total_cost": 3319.0,
+      "cost_per_applicant": 0.5120333230484418,
+      "oof_roc_auc": 0.8098600444604295,
+      "oof_pr_auc": 0.6270271569349861,
+      "oof_brier": 0.1724084246198526,
+      "top_10_features": [
+        {
+          "feature": "person_home_ownership_OWN",
+          "coefficient": -1.43130535397659
+        },
+        {
+          "feature": "loan_to_income",
+          "coefficient": 1.204440245866194
+        },
+        {
+          "feature": "person_home_ownership_RENT",
+          "coefficient": 0.7490711621169468
+        },
+        {
+          "feature": "cb_person_default_on_file_N",
+          "coefficient": -0.6489589732794193
+        },
+        {
+          "feature": "loan_intent_VENTURE",
+          "coefficient": -0.6266142112099199
+        },
+        {
+          "feature": "person_home_ownership_OTHER",
+          "coefficient": 0.5129647157745062
+        },
+        {
+          "feature": "cb_person_default_on_file_Y",
+          "coefficient": 0.49880263319220997
+        },
+        {
+          "feature": "loan_intent_HOMEIMPROVEMENT",
+          "coefficient": 0.49505304019088636
+        },
+        {
+          "feature": "loan_amnt",
+          "coefficient": -0.45399429371894984
+        },
+        {
+          "feature": "loan_intent_EDUCATION",
+          "coefficient": -0.4160115658572391
+        }
+      ],
+      "n_transformed_features": 19,
+      "transformed_feature_names": [
+        "person_age",
+        "person_income",
+        "person_emp_length",
+        "loan_amnt",
+        "cb_person_cred_hist_length",
+        "loan_to_income",
+        "missingindicator_person_emp_length",
+        "person_home_ownership_MORTGAGE",
+        "person_home_ownership_OTHER",
+        "person_home_ownership_OWN",
+        "person_home_ownership_RENT",
+        "loan_intent_DEBTCONSOLIDATION",
+        "loan_intent_EDUCATION",
+        "loan_intent_HOMEIMPROVEMENT",
+        "loan_intent_MEDICAL",
+        "loan_intent_PERSONAL",
+        "loan_intent_VENTURE",
+        "cb_person_default_on_file_N",
+        "cb_person_default_on_file_Y"
+      ]
+    },
+    "leak_free_xgboost_calibrated": {
+      "roc_auc": 0.909564485725172,
+      "pr_auc": 0.8244426581701352,
+      "brier": 0.0831282870847939,
+      "precision": 0.7626709573612228,
+      "recall": 0.6685472496473907,
+      "f1": 0.7125140924464487,
+      "threshold": 0.42727760839806056,
+      "confusion_matrix": {
+        "tn": 4769,
+        "fp": 295,
+        "fn": 470,
+        "tp": 948
+      },
+      "total_cost": 2645.0,
+      "cost_per_applicant": 0.4080530700401111,
+      "oof_roc_auc": 0.9016643712074099,
+      "oof_pr_auc": 0.8155835045367618,
+      "oof_brier": 0.08540096895180578,
+      "oof_raw_brier": 0.10223360419233526,
+      "oof_mean_prob": 0.21872813763929144,
+      "test_mean_prob": 0.22170354295499542,
+      "top_10_features": [
+        {
+          "feature": "cb_person_default_on_file_Y",
+          "importance": 0.14689064025878906
+        },
+        {
+          "feature": "person_home_ownership_RENT",
+          "importance": 0.1260295808315277
+        },
+        {
+          "feature": "person_home_ownership_OWN",
+          "importance": 0.10669157654047012
+        },
+        {
+          "feature": "cb_person_default_on_file_N",
+          "importance": 0.10591457039117813
+        },
+        {
+          "feature": "loan_to_income",
+          "importance": 0.06920897960662842
+        },
+        {
+          "feature": "loan_intent_HOMEIMPROVEMENT",
+          "importance": 0.06712957471609116
+        },
+        {
+          "feature": "loan_intent_VENTURE",
+          "importance": 0.058804702013731
+        },
+        {
+          "feature": "person_income",
+          "importance": 0.04296707734465599
+        },
+        {
+          "feature": "person_home_ownership_MORTGAGE",
+          "importance": 0.042266860604286194
+        },
+        {
+          "feature": "person_home_ownership_OTHER",
+          "importance": 0.04168550670146942
+        }
+      ],
+      "transformed_feature_names": [
+        "person_age",
+        "person_income",
+        "person_emp_length",
+        "loan_amnt",
+        "cb_person_cred_hist_length",
+        "loan_to_income",
+        "missingindicator_person_emp_length",
+        "person_home_ownership_MORTGAGE",
+        "person_home_ownership_OTHER",
+        "person_home_ownership_OWN",
+        "person_home_ownership_RENT",
+        "loan_intent_DEBTCONSOLIDATION",
+        "loan_intent_EDUCATION",
+        "loan_intent_HOMEIMPROVEMENT",
+        "loan_intent_MEDICAL",
+        "loan_intent_PERSONAL",
+        "loan_intent_VENTURE",
+        "cb_person_default_on_file_N",
+        "cb_person_default_on_file_Y"
+      ],
+      "n_transformed_features": 19,
+      "fold_calibrators": [
+        {
+          "fold": 0,
+          "a_": -6.464039671616939,
+          "b_": 4.0095064029243845
+        },
+        {
+          "fold": 1,
+          "a_": -6.960331804838296,
+          "b_": 4.263309967564463
+        },
+        {
+          "fold": 2,
+          "a_": -6.48223483557307,
+          "b_": 4.155397159698142
+        },
+        {
+          "fold": 3,
+          "a_": -6.373823055468908,
+          "b_": 4.072493008634976
+        },
+        {
+          "fold": 4,
+          "a_": -6.705734638138934,
+          "b_": 4.240980680818801
+        }
+      ]
+    },
+    "delta_full_minus_leak_free": {
+      "xgboost_roc_auc": 0.0421567267606513,
+      "xgboost_pr_auc": 0.08600121271340166,
+      "xgboost_f1": 0.1314716161680809,
+      "xgboost_brier": -0.03136405073008423,
+      "logreg_roc_auc": 0.06245529716107734,
+      "logreg_pr_auc": 0.0898123467823555,
+      "logreg_f1": 0.09268276850511692
+    }
+  },
+  "fix_b_threshold_optimization": {
+    "cost_fn": 5.0,
+    "cost_fp": 1.0,
+    "theoretical_bayes_threshold": 0.16666666666666666,
+    "oof_empirical_cost_threshold": 0.166,
+    "oof_empirical_cost_per_applicant": 0.3499055039148378,
+    "threshold_gap_empirical_minus_bayes": -0.0006666666666666488,
+    "oof_f1_threshold": 0.42727760839806056,
+    "thresholds_on_test": {
+      "default_0_50": {
+        "roc_auc": 0.909564485725172,
+        "pr_auc": 0.8244426581701352,
+        "brier": 0.0831282870847939,
+        "precision": 0.8141197497765862,
+        "recall": 0.6424541607898449,
+        "f1": 0.7181710681907765,
+        "threshold": 0.5,
+        "confusion_matrix": {
+          "tn": 4856,
+          "fp": 208,
+          "fn": 507,
+          "tp": 911
+        },
+        "total_cost": 2743.0,
+        "cost_per_applicant": 0.42317186053687134
+      },
+      "f1_optimal_oof": {
+        "roc_auc": 0.909564485725172,
+        "pr_auc": 0.8244426581701352,
+        "brier": 0.0831282870847939,
+        "precision": 0.7626709573612228,
+        "recall": 0.6685472496473907,
+        "f1": 0.7125140924464487,
+        "threshold": 0.42727760839806056,
+        "confusion_matrix": {
+          "tn": 4769,
+          "fp": 295,
+          "fn": 470,
+          "tp": 948
+        },
+        "total_cost": 2645.0,
+        "cost_per_applicant": 0.4080530700401111
+      },
+      "cost_optimal_5_to_1_oof": {
+        "roc_auc": 0.909564485725172,
+        "pr_auc": 0.8244426581701352,
+        "brier": 0.0831282870847939,
+        "precision": 0.5461790904828879,
+        "recall": 0.8215796897038082,
+        "f1": 0.6561531962827373,
+        "threshold": 0.166,
+        "confusion_matrix": {
+          "tn": 4096,
+          "fp": 968,
+          "fn": 253,
+          "tp": 1165
+        },
+        "total_cost": 2233.0,
+        "cost_per_applicant": 0.3444924406047516
+      },
+      "bayes_theoretical_1_6": {
+        "roc_auc": 0.909564485725172,
+        "pr_auc": 0.8244426581701352,
+        "brier": 0.0831282870847939,
+        "precision": 0.5472052606857679,
+        "recall": 0.8215796897038082,
+        "f1": 0.6568931491401184,
+        "threshold": 0.16666666666666666,
+        "confusion_matrix": {
+          "tn": 4100,
+          "fp": 964,
+          "fn": 253,
+          "tp": 1165
+        },
+        "total_cost": 2229.0,
+        "cost_per_applicant": 0.34387534711508794
+      }
+    },
+    "cost_sensitivity": [
+      {
+        "ratio_fn_to_fp": "3:1",
+        "cost_fn": 3.0,
+        "cost_fp": 1.0,
+        "theoretical_bayes_threshold": 0.25,
+        "oof_threshold": 0.26,
+        "oof_cost_per_applicant": 0.2542908936629768,
+        "test_precision": 0.6384113811499703,
+        "test_recall": 0.7595204513399154,
+        "test_f1": 0.693719806763285,
+        "test_total_cost": 1633.0,
+        "test_cost_per_applicant": 0.25192841715519904,
+        "test_confusion_matrix": {
+          "tn": 4454,
+          "fp": 610,
+          "fn": 341,
+          "tp": 1077
+        }
+      },
+      {
+        "ratio_fn_to_fp": "5:1",
+        "cost_fn": 5.0,
+        "cost_fp": 1.0,
+        "theoretical_bayes_threshold": 0.16666666666666666,
+        "oof_threshold": 0.166,
+        "oof_cost_per_applicant": 0.3499055039148378,
+        "test_precision": 0.5461790904828879,
+        "test_recall": 0.8215796897038082,
+        "test_f1": 0.6561531962827373,
+        "test_total_cost": 2233.0,
+        "test_cost_per_applicant": 0.3444924406047516,
+        "test_confusion_matrix": {
+          "tn": 4096,
+          "fp": 968,
+          "fn": 253,
+          "tp": 1165
+        }
+      },
+      {
+        "ratio_fn_to_fp": "10:1",
+        "cost_fn": 10.0,
+        "cost_fp": 1.0,
+        "theoretical_bayes_threshold": 0.09090909090909091,
+        "oof_threshold": 0.067,
+        "oof_cost_per_applicant": 0.48497705095074634,
+        "test_precision": 0.4013357619914997,
+        "test_recall": 0.9322990126939351,
+        "test_f1": 0.5611205432937182,
+        "test_total_cost": 2932.0,
+        "test_cost_per_applicant": 0.4523295279234804,
+        "test_confusion_matrix": {
+          "tn": 3092,
+          "fp": 1972,
+          "fn": 96,
+          "tp": 1322
+        }
+      }
+    ]
+  },
+  "logistic_regression": {
+    "roc_auc": 0.812174546621301,
+    "pr_auc": 0.6222961762374178,
+    "brier": 0.17107409293035308,
+    "precision": 0.4493927125506073,
+    "recall": 0.7045133991537377,
+    "f1": 0.5487503433122769,
+    "threshold": 0.5
+  },
+  "xgboost_calibrated": {
+    "roc_auc": 0.909564485725172,
+    "pr_auc": 0.8244426581701352,
+    "brier": 0.0831282870847939,
+    "precision": 0.5461790904828879,
+    "recall": 0.8215796897038082,
+    "f1": 0.6561531962827373,
+    "threshold": 0.166
+  },
+  "fairness": {
+    "generated_utc": "2026-12-26T10:05:31.134434+00:00",
+    "model_version": "leak_free_xgb_v1",
+    "feature_set": "leak_free_v1",
+    "dataset_split": "held-out X_test (20% stratified, seed=42)",
+    "test_rows": 6482,
+    "test_positives": 1418,
+    "verified_roc_auc": 0.909564485725172,
+    "verified_pr_auc": 0.8244426581701352,
+    "primary_strategy": "cost_based",
+    "secondary_strategy": "f1",
+    "di_reference_rule": 0.8,
+    "low_sample_threshold": 50,
+    "caveats": [
+      "Audit-only diagnostic: no fairness mitigation/reweighing/post-processing was applied.",
+      "Historical labels (loan_status) may encode prior lending/macroeconomic bias.",
+      "When base default rates differ across groups, it is generally mathematically impossible to simultaneously satisfy demographic parity, equalized odds, and group calibration (Chouldechova / impossibility theorem).",
+      "Income is a legitimate underwriting affordability factor (still audited for disparate impact), whereas age is directly regulated in fair-lending laws across many jurisdictions."
+    ],
+    "strategies": {
+      "cost_based": {
+        "threshold_used": 0.166,
+        "age": {
+          "regulatory_note": "Age is directly regulated under fair-lending laws in many jurisdictions (e.g., ECOA in the US). Audit-only here; no algorithmic mitigation applied.",
+          "low_sample_rule": "n < 50 or zero positives/negatives",
+          "groups": [
+            {
+              "n": 2380,
+              "share_of_test": 0.367170626349892,
+              "positives": 542,
+              "negatives": 1838,
+              "tn": 1455,
+              "fp": 383,
+              "fn": 84,
+              "tp": 458,
+              "base_default_rate": 0.22773109243697479,
+              "flagged_rate": 0.35336134453781515,
+              "approval_rate": 0.6466386554621848,
+              "precision": 0.544589774078478,
+              "recall_tpr": 0.8450184501845018,
+              "fpr": 0.20837867247007616,
+              "mean_pred_prob": 0.23932438969855302,
+              "calibration_gap": 0.011593297261578234,
+              "low_sample": false,
+              "group": "18-24"
+            },
+            {
+              "n": 2257,
+              "share_of_test": 0.34819500154273375,
+              "positives": 506,
+              "negatives": 1751,
+              "tn": 1408,
+              "fp": 343,
+              "fn": 98,
+              "tp": 408,
+              "base_default_rate": 0.22419140451927339,
+              "flagged_rate": 0.33274257864421797,
+              "approval_rate": 0.667257421355782,
+              "precision": 0.5432756324900133,
+              "recall_tpr": 0.8063241106719368,
+              "fpr": 0.19588806396344946,
+              "mean_pred_prob": 0.21933138554071843,
+              "calibration_gap": -0.004860018978554953,
+              "low_sample": false,
+              "group": "25-29"
+            },
+            {
+              "n": 1470,
+              "share_of_test": 0.2267818574514039,
+              "positives": 295,
+              "negatives": 1175,
+              "tn": 971,
+              "fp": 204,
+              "fn": 56,
+              "tp": 239,
+              "base_default_rate": 0.20068027210884354,
+              "flagged_rate": 0.3013605442176871,
+              "approval_rate": 0.6986394557823129,
+              "precision": 0.5395033860045146,
+              "recall_tpr": 0.8101694915254237,
+              "fpr": 0.17361702127659576,
+              "mean_pred_prob": 0.20436449342343643,
+              "calibration_gap": 0.003684221314592895,
+              "low_sample": false,
+              "group": "30-39"
+            },
+            {
+              "n": 297,
+              "share_of_test": 0.045819191607528544,
+              "positives": 59,
+              "negatives": 238,
+              "tn": 207,
+              "fp": 31,
+              "fn": 12,
+              "tp": 47,
+              "base_default_rate": 0.19865319865319866,
+              "flagged_rate": 0.26262626262626265,
+              "approval_rate": 0.7373737373737373,
+              "precision": 0.6025641025641025,
+              "recall_tpr": 0.7966101694915254,
+              "fpr": 0.13025210084033614,
+              "mean_pred_prob": 0.19173194458446585,
+              "calibration_gap": -0.006921254068732813,
+              "low_sample": false,
+              "group": "40-49"
+            },
+            {
+              "n": 57,
+              "share_of_test": 0.008793582227707498,
+              "positives": 11,
+              "negatives": 46,
+              "tn": 42,
+              "fp": 4,
+              "fn": 3,
+              "tp": 8,
+              "base_default_rate": 0.19298245614035087,
+              "flagged_rate": 0.21052631578947367,
+              "approval_rate": 0.7894736842105263,
+              "precision": 0.6666666666666666,
+              "recall_tpr": 0.7272727272727273,
+              "fpr": 0.08695652173913043,
+              "mean_pred_prob": 0.1472893075893031,
+              "calibration_gap": -0.04569314855104778,
+              "low_sample": false,
+              "group": "50-59"
+            },
+            {
+              "n": 21,
+              "share_of_test": 0.0032397408207343412,
+              "positives": 5,
+              "negatives": 16,
+              "tn": 13,
+              "fp": 3,
+              "fn": 0,
+              "tp": 5,
+              "base_default_rate": 0.23809523809523808,
+              "flagged_rate": 0.38095238095238093,
+              "approval_rate": 0.6190476190476191,
+              "precision": 0.625,
+              "recall_tpr": 1.0,
+              "fpr": 0.1875,
+              "mean_pred_prob": 0.31922368474735435,
+              "calibration_gap": 0.08112844665211627,
+              "low_sample": true,
+              "group": "60+"
+            }
+          ],
+          "disparity_all_groups": {
+            "n_groups": 6,
+            "demographic_parity_diff": 0.17042606516290726,
+            "disparate_impact_approval_ratio": 0.7841269841269841,
+            "disparate_impact_flagged_ratio": 0.5526315789473685,
+            "equal_opportunity_tpr_gap": 0.2727272727272727,
+            "equalized_odds_fpr_gap": 0.12142215073094573,
+            "max_abs_calibration_gap": 0.08112844665211627,
+            "approval_di_below_0_80": true
+          },
+          "disparity_non_sparse": {
+            "n_groups": 5,
+            "demographic_parity_diff": 0.14283502874834147,
+            "disparate_impact_approval_ratio": 0.8190756302521007,
+            "disparate_impact_flagged_ratio": 0.5957819638275236,
+            "equal_opportunity_tpr_gap": 0.11774572291177454,
+            "equalized_odds_fpr_gap": 0.12142215073094573,
+            "max_abs_calibration_gap": 0.04569314855104778,
+            "approval_di_below_0_80": false
+          },
+          "sparse_groups": [
+            "60+"
+          ]
+        },
+        "income": {
+          "regulatory_note": "Income is a standard affordability underwriting factor (loan_to_income depends on it), yet still audited here for disparate impact and calibration equity.",
+          "low_sample_rule": "n < 50 or zero positives/negatives",
+          "groups": [
+            {
+              "n": 1347,
+              "share_of_test": 0.2078062326442456,
+              "positives": 574,
+              "negatives": 773,
+              "tn": 405,
+              "fp": 368,
+              "fn": 41,
+              "tp": 533,
+              "base_default_rate": 0.4261321455085375,
+              "flagged_rate": 0.6688938381588716,
+              "approval_rate": 0.3311061618411284,
+              "precision": 0.5915649278579356,
+              "recall_tpr": 0.9285714285714286,
+              "fpr": 0.4760672703751617,
+              "mean_pred_prob": 0.4433553894100592,
+              "calibration_gap": 0.01722324390152169,
+              "low_sample": false,
+              "group": "<$35k"
+            },
+            {
+              "n": 1409,
+              "share_of_test": 0.2173711817340327,
+              "positives": 296,
+              "negatives": 1113,
+              "tn": 926,
+              "fp": 187,
+              "fn": 55,
+              "tp": 241,
+              "base_default_rate": 0.2100780695528744,
+              "flagged_rate": 0.30376153300212916,
+              "approval_rate": 0.6962384669978708,
+              "precision": 0.5630841121495327,
+              "recall_tpr": 0.8141891891891891,
+              "fpr": 0.16801437556154536,
+              "mean_pred_prob": 0.21532207091443814,
+              "calibration_gap": 0.005244001361563749,
+              "low_sample": false,
+              "group": "$35k-$50k"
+            },
+            {
+              "n": 1905,
+              "share_of_test": 0.29389077445232953,
+              "positives": 354,
+              "negatives": 1551,
+              "tn": 1277,
+              "fp": 274,
+              "fn": 79,
+              "tp": 275,
+              "base_default_rate": 0.1858267716535433,
+              "flagged_rate": 0.28818897637795277,
+              "approval_rate": 0.7118110236220472,
+              "precision": 0.5009107468123861,
+              "recall_tpr": 0.7768361581920904,
+              "fpr": 0.1766602192134107,
+              "mean_pred_prob": 0.1876183802213158,
+              "calibration_gap": 0.0017916085677724958,
+              "low_sample": false,
+              "group": "$50k-$75k"
+            },
+            {
+              "n": 953,
+              "share_of_test": 0.14702252391237272,
+              "positives": 112,
+              "negatives": 841,
+              "tn": 757,
+              "fp": 84,
+              "fn": 42,
+              "tp": 70,
+              "base_default_rate": 0.11752360965372508,
+              "flagged_rate": 0.161594963273872,
+              "approval_rate": 0.838405036726128,
+              "precision": 0.45454545454545453,
+              "recall_tpr": 0.625,
+              "fpr": 0.09988109393579073,
+              "mean_pred_prob": 0.10955499207778409,
+              "calibration_gap": -0.007968617575940987,
+              "low_sample": false,
+              "group": "$75k-$100k"
+            },
+            {
+              "n": 868,
+              "share_of_test": 0.13390928725701945,
+              "positives": 82,
+              "negatives": 786,
+              "tn": 731,
+              "fp": 55,
+              "fn": 36,
+              "tp": 46,
+              "base_default_rate": 0.0944700460829493,
+              "flagged_rate": 0.11635944700460829,
+              "approval_rate": 0.8836405529953917,
+              "precision": 0.45544554455445546,
+              "recall_tpr": 0.5609756097560976,
+              "fpr": 0.06997455470737914,
+              "mean_pred_prob": 0.08603103249856249,
+              "calibration_gap": -0.008439013584386812,
+              "low_sample": false,
+              "group": "$100k+"
+            }
+          ],
+          "disparity_all_groups": {
+            "n_groups": 5,
+            "demographic_parity_diff": 0.5525343911542633,
+            "disparate_impact_approval_ratio": 0.3747068428658402,
+            "disparate_impact_flagged_ratio": 0.17395801899579064,
+            "equal_opportunity_tpr_gap": 0.367595818815331,
+            "equalized_odds_fpr_gap": 0.4060927156677826,
+            "max_abs_calibration_gap": 0.01722324390152169,
+            "approval_di_below_0_80": true
+          },
+          "disparity_non_sparse": {
+            "n_groups": 5,
+            "demographic_parity_diff": 0.5525343911542633,
+            "disparate_impact_approval_ratio": 0.3747068428658402,
+            "disparate_impact_flagged_ratio": 0.17395801899579064,
+            "equal_opportunity_tpr_gap": 0.367595818815331,
+            "equalized_odds_fpr_gap": 0.4060927156677826,
+            "max_abs_calibration_gap": 0.01722324390152169,
+            "approval_di_below_0_80": true
+          },
+          "sparse_groups": []
+        }
+      },
+      "f1": {
+        "threshold_used": 0.42727760839806056,
+        "age": {
+          "regulatory_note": "Age is directly regulated under fair-lending laws in many jurisdictions (e.g., ECOA in the US). Audit-only here; no algorithmic mitigation applied.",
+          "low_sample_rule": "n < 50 or zero positives/negatives",
+          "groups": [
+            {
+              "n": 2380,
+              "share_of_test": 0.367170626349892,
+              "positives": 542,
+              "negatives": 1838,
+              "tn": 1721,
+              "fp": 117,
+              "fn": 149,
+              "tp": 393,
+              "base_default_rate": 0.22773109243697479,
+              "flagged_rate": 0.21428571428571427,
+              "approval_rate": 0.7857142857142857,
+              "precision": 0.7705882352941177,
+              "recall_tpr": 0.7250922509225092,
+              "fpr": 0.06365614798694233,
+              "mean_pred_prob": 0.23932438969855302,
+              "calibration_gap": 0.011593297261578234,
+              "low_sample": false,
+              "group": "18-24"
+            },
+            {
+              "n": 2257,
+              "share_of_test": 0.34819500154273375,
+              "positives": 506,
+              "negatives": 1751,
+              "tn": 1653,
+              "fp": 98,
+              "fn": 180,
+              "tp": 326,
+              "base_default_rate": 0.22419140451927339,
+              "flagged_rate": 0.18785999113867966,
+              "approval_rate": 0.8121400088613203,
+              "precision": 0.7688679245283019,
+              "recall_tpr": 0.6442687747035574,
+              "fpr": 0.05596801827527127,
+              "mean_pred_prob": 0.21933138554071843,
+              "calibration_gap": -0.004860018978554953,
+              "low_sample": false,
+              "group": "25-29"
+            },
+            {
+              "n": 1470,
+              "share_of_test": 0.2267818574514039,
+              "positives": 295,
+              "negatives": 1175,
+              "tn": 1104,
+              "fp": 71,
+              "fn": 120,
+              "tp": 175,
+              "base_default_rate": 0.20068027210884354,
+              "flagged_rate": 0.1673469387755102,
+              "approval_rate": 0.8326530612244898,
+              "precision": 0.7113821138211383,
+              "recall_tpr": 0.5932203389830508,
+              "fpr": 0.06042553191489362,
+              "mean_pred_prob": 0.20436449342343643,
+              "calibration_gap": 0.003684221314592895,
+              "low_sample": false,
+              "group": "30-39"
+            },
+            {
+              "n": 297,
+              "share_of_test": 0.045819191607528544,
+              "positives": 59,
+              "negatives": 238,
+              "tn": 234,
+              "fp": 4,
+              "fn": 16,
+              "tp": 43,
+              "base_default_rate": 0.19865319865319866,
+              "flagged_rate": 0.15824915824915825,
+              "approval_rate": 0.8417508417508417,
+              "precision": 0.9148936170212766,
+              "recall_tpr": 0.7288135593220338,
+              "fpr": 0.01680672268907563,
+              "mean_pred_prob": 0.19173194458446585,
+              "calibration_gap": -0.006921254068732813,
+              "low_sample": false,
+              "group": "40-49"
+            },
+            {
+              "n": 57,
+              "share_of_test": 0.008793582227707498,
+              "positives": 11,
+              "negatives": 46,
+              "tn": 44,
+              "fp": 2,
+              "fn": 5,
+              "tp": 6,
+              "base_default_rate": 0.19298245614035087,
+              "flagged_rate": 0.14035087719298245,
+              "approval_rate": 0.8596491228070176,
+              "precision": 0.75,
+              "recall_tpr": 0.5454545454545454,
+              "fpr": 0.043478260869565216,
+              "mean_pred_prob": 0.1472893075893031,
+              "calibration_gap": -0.04569314855104778,
+              "low_sample": false,
+              "group": "50-59"
+            },
+            {
+              "n": 21,
+              "share_of_test": 0.0032397408207343412,
+              "positives": 5,
+              "negatives": 16,
+              "tn": 13,
+              "fp": 3,
+              "fn": 0,
+              "tp": 5,
+              "base_default_rate": 0.23809523809523808,
+              "flagged_rate": 0.38095238095238093,
+              "approval_rate": 0.6190476190476191,
+              "precision": 0.625,
+              "recall_tpr": 1.0,
+              "fpr": 0.1875,
+              "mean_pred_prob": 0.31922368474735435,
+              "calibration_gap": 0.08112844665211627,
+              "low_sample": true,
+              "group": "60+"
+            }
+          ],
+          "disparity_all_groups": {
+            "n_groups": 6,
+            "demographic_parity_diff": 0.24060150375939848,
+            "disparate_impact_approval_ratio": 0.7201166180758017,
+            "disparate_impact_flagged_ratio": 0.3684210526315789,
+            "equal_opportunity_tpr_gap": 0.4545454545454546,
+            "equalized_odds_fpr_gap": 0.17069327731092437,
+            "max_abs_calibration_gap": 0.08112844665211627,
+            "approval_di_below_0_80": true
+          },
+          "disparity_non_sparse": {
+            "n_groups": 5,
+            "demographic_parity_diff": 0.07393483709273183,
+            "disparate_impact_approval_ratio": 0.9139941690962099,
+            "disparate_impact_flagged_ratio": 0.6549707602339181,
+            "equal_opportunity_tpr_gap": 0.18335901386748843,
+            "equalized_odds_fpr_gap": 0.046849425297866704,
+            "max_abs_calibration_gap": 0.04569314855104778,
+            "approval_di_below_0_80": false
+          },
+          "sparse_groups": [
+            "60+"
+          ]
+        },
+        "income": {
+          "regulatory_note": "Income is a standard affordability underwriting factor (loan_to_income depends on it), yet still audited here for disparate impact and calibration equity.",
+          "low_sample_rule": "n < 50 or zero positives/negatives",
+          "groups": [
+            {
+              "n": 1347,
+              "share_of_test": 0.2078062326442456,
+              "positives": 574,
+              "negatives": 773,
+              "tn": 653,
+              "fp": 120,
+              "fn": 102,
+              "tp": 472,
+              "base_default_rate": 0.4261321455085375,
+              "flagged_rate": 0.4394951744617669,
+              "approval_rate": 0.5605048255382331,
+              "precision": 0.7972972972972973,
+              "recall_tpr": 0.8222996515679443,
+              "fpr": 0.15523932729624837,
+              "mean_pred_prob": 0.4433553894100592,
+              "calibration_gap": 0.01722324390152169,
+              "low_sample": false,
+              "group": "<$35k"
+            },
+            {
+              "n": 1409,
+              "share_of_test": 0.2173711817340327,
+              "positives": 296,
+              "negatives": 1113,
+              "tn": 1055,
+              "fp": 58,
+              "fn": 94,
+              "tp": 202,
+              "base_default_rate": 0.2100780695528744,
+              "flagged_rate": 0.18452803406671398,
+              "approval_rate": 0.8154719659332861,
+              "precision": 0.7769230769230769,
+              "recall_tpr": 0.6824324324324325,
+              "fpr": 0.05211141060197664,
+              "mean_pred_prob": 0.21532207091443814,
+              "calibration_gap": 0.005244001361563749,
+              "low_sample": false,
+              "group": "$35k-$50k"
+            },
+            {
+              "n": 1905,
+              "share_of_test": 0.29389077445232953,
+              "positives": 354,
+              "negatives": 1551,
+              "tn": 1469,
+              "fp": 82,
+              "fn": 143,
+              "tp": 211,
+              "base_default_rate": 0.1858267716535433,
+              "flagged_rate": 0.15380577427821523,
+              "approval_rate": 0.8461942257217847,
+              "precision": 0.7201365187713311,
+              "recall_tpr": 0.596045197740113,
+              "fpr": 0.052869116698903935,
+              "mean_pred_prob": 0.1876183802213158,
+              "calibration_gap": 0.0017916085677724958,
+              "low_sample": false,
+              "group": "$50k-$75k"
+            },
+            {
+              "n": 953,
+              "share_of_test": 0.14702252391237272,
+              "positives": 112,
+              "negatives": 841,
+              "tn": 822,
+              "fp": 19,
+              "fn": 68,
+              "tp": 44,
+              "base_default_rate": 0.11752360965372508,
+              "flagged_rate": 0.06610703043022036,
+              "approval_rate": 0.9338929695697796,
+              "precision": 0.6984126984126984,
+              "recall_tpr": 0.39285714285714285,
+              "fpr": 0.022592152199762187,
+              "mean_pred_prob": 0.10955499207778409,
+              "calibration_gap": -0.007968617575940987,
+              "low_sample": false,
+              "group": "$75k-$100k"
+            },
+            {
+              "n": 868,
+              "share_of_test": 0.13390928725701945,
+              "positives": 82,
+              "negatives": 786,
+              "tn": 770,
+              "fp": 16,
+              "fn": 63,
+              "tp": 19,
+              "base_default_rate": 0.0944700460829493,
+              "flagged_rate": 0.04032258064516129,
+              "approval_rate": 0.9596774193548387,
+              "precision": 0.5428571428571428,
+              "recall_tpr": 0.23170731707317074,
+              "fpr": 0.020356234096692113,
+              "mean_pred_prob": 0.08603103249856249,
+              "calibration_gap": -0.008439013584386812,
+              "low_sample": false,
+              "group": "$100k+"
+            }
+          ],
+          "disparity_all_groups": {
+            "n_groups": 5,
+            "demographic_parity_diff": 0.3991725938166056,
+            "disparate_impact_approval_ratio": 0.5840554484600076,
+            "disparate_impact_flagged_ratio": 0.09174749346120313,
+            "equal_opportunity_tpr_gap": 0.5905923344947736,
+            "equalized_odds_fpr_gap": 0.13488309319955627,
+            "max_abs_calibration_gap": 0.01722324390152169,
+            "approval_di_below_0_80": true
+          },
+          "disparity_non_sparse": {
+            "n_groups": 5,
+            "demographic_parity_diff": 0.3991725938166056,
+            "disparate_impact_approval_ratio": 0.5840554484600076,
+            "disparate_impact_flagged_ratio": 0.09174749346120313,
+            "equal_opportunity_tpr_gap": 0.5905923344947736,
+            "equalized_odds_fpr_gap": 0.13488309319955627,
+            "max_abs_calibration_gap": 0.01722324390152169,
+            "approval_di_below_0_80": true
+          },
+          "sparse_groups": []
+        }
+      }
+    }
+  },
+  "model_comparison": {
+    "generated_utc": "2026-12-26T10:18:19.552533+00:00",
+    "packages": {
+      "scikit-learn": "1.6.1",
+      "xgboost": "3.4.1",
+      "lightgbm": "4.7.0",
+      "python": "3.12.1 (tags/v3.12.1:2305ca5, Dec  7 2023, 22:03:25) [MSC v.1937 64 bit (AMD64)]"
+    },
+    "selection_protocol": {
+      "selected_on": "OOF 5-fold StratifiedKFold(shuffle=True, random_state=42) on X_train ONLY",
+      "test_used_only_for": "unbiased final reporting and plots",
+      "primary_metric": "oof_pr_auc",
+      "calibrator_rule": "lowest OOF Brier; prefer sigmoid over isotonic if gap < 0.001",
+      "simplicity_gate": {
+        "min_pr_auc_lift": 0.005,
+        "min_cost_reduction_pct": 2.0,
+        "min_brier_drop": 0.002
+      },
+      "cost_assumption": {
+        "cost_fn": 5.0,
+        "cost_fp": 1.0,
+        "label": "illustrative"
+      }
+    },
+    "oof_ranking_by_pr_auc": [
+      "blend_xgb_lgbm",
+      "xgboost",
+      "lightgbm",
+      "blend_lr_xgb",
+      "random_forest",
+      "logistic_regression"
+    ],
+    "champion": {
+      "key": "xgboost",
+      "display_name": "XGBoost (Phase 1 frozen)",
+      "selected_calibrator": "isotonic",
+      "replaced_existing_bundle": false,
+      "rationale": "Kept leak_free_xgb_v1 (XGBoost 5-fold Platt): top OOF challenger Blend 50/50 (XGB + LGBM) did not clear the simplicity gate (PR-AUC lift=+0.0044 vs >=0.005, cost drop=+1.19% vs >=2%, Brier drop=+0.0006 vs >=0.002).",
+      "pr_auc_lift_vs_xgb": 0.00441858579372123,
+      "cost_reduction_pct_vs_xgb": 1.1877268228307496,
+      "brier_drop_vs_xgb": 0.0005870143278948886
+    },
+    "models": {
+      "logistic_regression": {
+        "display_name": "Logistic Regression",
+        "is_blend": false,
+        "params_summary": "class_weight='balanced', max_iter=1000, scaled numerics",
+        "fit_time_5fold_s": 0.938048499985598,
+        "inference_latency_ms_median": 42.46974998386577,
+        "artifact_size_mb": 0.032364845275878906,
+        "oof_calibration": {
+          "uncalibrated": {
+            "roc_auc": 0.8098600444604295,
+            "pr_auc": 0.6270271569349861,
+            "brier": 0.1724084246198526,
+            "log_loss": 0.5179145064052386,
+            "ece": 0.1983085589228622,
+            "mean_pred_prob": 0.41699949886963583
+          },
+          "sigmoid": {
+            "roc_auc": 0.8098053069207073,
+            "pr_auc": 0.6270955668524446,
+            "brier": 0.12549682527247213,
+            "log_loss": 0.4049095324530975,
+            "ece": 0.03258883914430261,
+            "mean_pred_prob": 0.21871098764687907
+          },
+          "isotonic": {
+            "roc_auc": 0.8081281154449277,
+            "pr_auc": 0.6212705126636247,
+            "brier": 0.12315585095074578,
+            "log_loss": 0.39819911052408746,
+            "ece": 0.002783170257867088,
+            "mean_pred_prob": 0.21866936998993922
+          }
+        },
+        "selected_calibrator": "isotonic",
+        "calibrator_reason": "isotonic achieved lowest OOF Brier (0.12316).",
+        "oof_selected_metrics": {
+          "roc_auc": 0.8081281154449277,
+          "pr_auc": 0.6212705126636247,
+          "brier": 0.12315585095074578,
+          "log_loss": 0.39819911052408746,
+          "ece": 0.002783170257867088,
+          "mean_pred_prob": 0.21866936998993922,
+          "cost_5_to_1": {
+            "threshold": 0.153,
+            "precision": 0.39921093678319114,
+            "recall": 0.7673721340388007,
+            "f1": 0.5251976582775062,
+            "total_cost": 13143.0,
+            "cost_per_applicant": 0.5069232846067806,
+            "confusion_matrix": {
+              "tn": 13709,
+              "fp": 6548,
+              "fn": 1319,
+              "tp": 4351
+            }
+          },
+          "f1_opt": {
+            "threshold": 0.3103448275862069,
+            "precision": 0.5914360508601346,
+            "recall": 0.5578483245149912,
+            "f1": 0.5741513886367762,
+            "total_cost": 14720.0,
+            "cost_per_applicant": 0.5677479075866857,
+            "confusion_matrix": {
+              "tn": 18072,
+              "fp": 2185,
+              "fn": 2507,
+              "tp": 3163
+            }
+          }
+        },
+        "test_uncalibrated_metrics": {
+          "roc_auc": 0.8121803955908796,
+          "pr_auc": 0.6223213159823352,
+          "brier": 0.17107383248831506,
+          "log_loss": 0.515611983044268,
+          "ece": 0.19486219554795778,
+          "mean_pred_prob": 0.4136218376337338
+        },
+        "test_selected_metrics": {
+          "roc_auc": 0.8120490026671301,
+          "pr_auc": 0.6197879811381373,
+          "brier": 0.12360128662767857,
+          "log_loss": 0.4015712798539313,
+          "ece": 0.009158472068775098,
+          "mean_pred_prob": 0.21919151949082621,
+          "cost_5_to_1": {
+            "threshold": 0.153,
+            "precision": 0.40044166359955835,
+            "recall": 0.767277856135402,
+            "f1": 0.5262394195888754,
+            "total_cost": 3279.0,
+            "cost_per_applicant": 0.505862388151805,
+            "confusion_matrix": {
+              "tn": 3435,
+              "fp": 1629,
+              "fn": 330,
+              "tp": 1088
+            }
+          },
+          "f1_opt": {
+            "threshold": 0.3103448275862069,
+            "precision": 0.5878787878787879,
+            "recall": 0.5472496473906912,
+            "f1": 0.5668371073776479,
+            "total_cost": 3754.0,
+            "cost_per_applicant": 0.5791422400493674,
+            "confusion_matrix": {
+              "tn": 4520,
+              "fp": 544,
+              "fn": 642,
+              "tp": 776
+            }
+          }
+        }
+      },
+      "random_forest": {
+        "display_name": "Random Forest",
+        "is_blend": false,
+        "params_summary": "n_estimators=400, min_samples_leaf=3, class_weight='balanced_subsample'",
+        "fit_time_5fold_s": 37.79972040001303,
+        "inference_latency_ms_median": 1086.9602500461042,
+        "artifact_size_mb": 487.49937534332275,
+        "oof_calibration": {
+          "uncalibrated": {
+            "roc_auc": 0.8691365512250474,
+            "pr_auc": 0.7761412952745151,
+            "brier": 0.0996261172909187,
+            "log_loss": 0.3323023893876869,
+            "ece": 0.07405585742178424,
+            "mean_pred_prob": 0.2879697619606872
+          },
+          "sigmoid": {
+            "roc_auc": 0.8691136967568159,
+            "pr_auc": 0.7760326093034069,
+            "brier": 0.09310631834297357,
+            "log_loss": 0.31595381052156757,
+            "ece": 0.019528828783284453,
+            "mean_pred_prob": 0.21871942626241087
+          },
+          "isotonic": {
+            "roc_auc": 0.8675282104672767,
+            "pr_auc": 0.7723430624301927,
+            "brier": 0.0918725615943838,
+            "log_loss": 0.30900718673321614,
+            "ece": 0.00270342291011556,
+            "mean_pred_prob": 0.21875542128871114
+          }
+        },
+        "selected_calibrator": "isotonic",
+        "calibrator_reason": "isotonic achieved lowest OOF Brier (0.09187).",
+        "oof_selected_metrics": {
+          "roc_auc": 0.8675282104672767,
+          "pr_auc": 0.7723430624301927,
+          "brier": 0.0918725615943838,
+          "log_loss": 0.30900718673321614,
+          "ece": 0.00270342291011556,
+          "mean_pred_prob": 0.21875542128871114,
+          "cost_5_to_1": {
+            "threshold": 0.155,
+            "precision": 0.5002845759817871,
+            "recall": 0.7751322751322751,
+            "f1": 0.6080940850916637,
+            "total_cost": 10765.0,
+            "cost_per_applicant": 0.41520422725344236,
+            "confusion_matrix": {
+              "tn": 15867,
+              "fp": 4390,
+              "fn": 1275,
+              "tp": 4395
+            }
+          },
+          "f1_opt": {
+            "threshold": 0.3173076923076923,
+            "precision": 0.7309572301425662,
+            "recall": 0.6329805996472663,
+            "f1": 0.6784499054820415,
+            "total_cost": 11726.0,
+            "cost_per_applicant": 0.4522698345354264,
+            "confusion_matrix": {
+              "tn": 18936,
+              "fp": 1321,
+              "fn": 2081,
+              "tp": 3589
+            }
+          }
+        },
+        "test_uncalibrated_metrics": {
+          "roc_auc": 0.8805923112231142,
+          "pr_auc": 0.7870463920075389,
+          "brier": 0.0968615233928195,
+          "log_loss": 0.3244444789353669,
+          "ece": 0.07305158621366817,
+          "mean_pred_prob": 0.2873029579865882
+        },
+        "test_selected_metrics": {
+          "roc_auc": 0.8811473366577763,
+          "pr_auc": 0.7879089773444136,
+          "brier": 0.08964918334393653,
+          "log_loss": 0.2997197965588941,
+          "ece": 0.011094170406867991,
+          "mean_pred_prob": 0.2188665091736907,
+          "cost_5_to_1": {
+            "threshold": 0.155,
+            "precision": 0.5049107142857143,
+            "recall": 0.7976022566995769,
+            "f1": 0.6183706943685073,
+            "total_cost": 2544.0,
+            "cost_per_applicant": 0.39247145942610306,
+            "confusion_matrix": {
+              "tn": 3955,
+              "fp": 1109,
+              "fn": 287,
+              "tp": 1131
+            }
+          },
+          "f1_opt": {
+            "threshold": 0.3173076923076923,
+            "precision": 0.7583892617449665,
+            "recall": 0.6375176304654443,
+            "f1": 0.69272030651341,
+            "total_cost": 2858.0,
+            "cost_per_applicant": 0.4409132983647023,
+            "confusion_matrix": {
+              "tn": 4776,
+              "fp": 288,
+              "fn": 514,
+              "tp": 904
+            }
+          }
+        }
+      },
+      "xgboost": {
+        "display_name": "XGBoost (Phase 1 frozen)",
+        "is_blend": false,
+        "params_summary": "frozen Phase 1 params + scale_pos_weight=3.5727",
+        "fit_time_5fold_s": 30.310564600047655,
+        "inference_latency_ms_median": 100.72320007020608,
+        "artifact_size_mb": 9.426514625549316,
+        "oof_calibration": {
+          "uncalibrated": {
+            "roc_auc": 0.9017933444131796,
+            "pr_auc": 0.8157097784155958,
+            "brier": 0.10223360419233526,
+            "log_loss": 0.331663838191324,
+            "ece": 0.11313261822146019,
+            "mean_pred_prob": 0.3312009622157721
+          },
+          "sigmoid": {
+            "roc_auc": 0.9016643712074099,
+            "pr_auc": 0.8155835045367618,
+            "brier": 0.08540096895180578,
+            "log_loss": 0.28989354251960775,
+            "ece": 0.028121774355845355,
+            "mean_pred_prob": 0.21872813763929144
+          },
+          "isotonic": {
+            "roc_auc": 0.9003834979769225,
+            "pr_auc": 0.8119012202443485,
+            "brier": 0.0832591278285536,
+            "log_loss": 0.2780885060733388,
+            "ece": 0.003532064546076941,
+            "mean_pred_prob": 0.21873187796234653
+          }
+        },
+        "selected_calibrator": "isotonic",
+        "calibrator_reason": "isotonic achieved lowest OOF Brier (0.08326).",
+        "oof_selected_metrics": {
+          "roc_auc": 0.9003834979769225,
+          "pr_auc": 0.8119012202443485,
+          "brier": 0.0832591278285536,
+          "log_loss": 0.2780885060733388,
+          "ece": 0.003532064546076941,
+          "mean_pred_prob": 0.21873187796234653,
+          "cost_5_to_1": {
+            "threshold": 0.182,
+            "precision": 0.5607120933087784,
+            "recall": 0.8054673721340389,
+            "f1": 0.6611653999276149,
+            "total_cost": 9093.0,
+            "cost_per_applicant": 0.3507154703590851,
+            "confusion_matrix": {
+              "tn": 16679,
+              "fp": 3578,
+              "fn": 1103,
+              "tp": 4567
+            }
+          },
+          "f1_opt": {
+            "threshold": 0.3559322033898305,
+            "precision": 0.7691200657894737,
+            "recall": 0.6597883597883598,
+            "f1": 0.7102715018036833,
+            "total_cost": 10768.0,
+            "cost_per_applicant": 0.4153199367454777,
+            "confusion_matrix": {
+              "tn": 19134,
+              "fp": 1123,
+              "fn": 1929,
+              "tp": 3741
+            }
+          }
+        },
+        "test_uncalibrated_metrics": {
+          "roc_auc": 0.909343338970626,
+          "pr_auc": 0.824126736157103,
+          "brier": 0.10001447046266057,
+          "log_loss": 0.32534873859826036,
+          "ece": 0.11421121636891075,
+          "mean_pred_prob": 0.3316118121147156
+        },
+        "test_selected_metrics": {
+          "roc_auc": 0.9093188986334578,
+          "pr_auc": 0.8241980711902201,
+          "brier": 0.08097158968231112,
+          "log_loss": 0.2690158810781186,
+          "ece": 0.010661011683640831,
+          "mean_pred_prob": 0.22059158169649642,
+          "cost_5_to_1": {
+            "threshold": 0.182,
+            "precision": 0.5530592734225621,
+            "recall": 0.8159379407616361,
+            "f1": 0.6592592592592592,
+            "total_cost": 2240.0,
+            "cost_per_applicant": 0.34557235421166305,
+            "confusion_matrix": {
+              "tn": 4129,
+              "fp": 935,
+              "fn": 261,
+              "tp": 1157
+            }
+          },
+          "f1_opt": {
+            "threshold": 0.3559322033898305,
+            "precision": 0.7736928104575164,
+            "recall": 0.6678420310296191,
+            "f1": 0.7168811506434519,
+            "total_cost": 2632.0,
+            "cost_per_applicant": 0.4060475161987041,
+            "confusion_matrix": {
+              "tn": 4787,
+              "fp": 277,
+              "fn": 471,
+              "tp": 947
+            }
+          }
+        }
+      },
+      "lightgbm": {
+        "display_name": "LightGBM",
+        "is_blend": false,
+        "params_summary": "n_estimators=400, lr=0.05, num_leaves=31, min_child_samples=25, scale_pos_weight=3.5727",
+        "fit_time_5fold_s": 5.508974700002,
+        "inference_latency_ms_median": 102.36650001024827,
+        "artifact_size_mb": 6.601029396057129,
+        "oof_calibration": {
+          "uncalibrated": {
+            "roc_auc": 0.9013659919766451,
+            "pr_auc": 0.8150096269205058,
+            "brier": 0.10324036322593128,
+            "log_loss": 0.3316384401690582,
+            "ece": 0.11176571699673638,
+            "mean_pred_prob": 0.32929194022179303
+          },
+          "sigmoid": {
+            "roc_auc": 0.9012436313303503,
+            "pr_auc": 0.8148967857381406,
+            "brier": 0.08585445984729834,
+            "log_loss": 0.29184933116389594,
+            "ece": 0.031230607665558963,
+            "mean_pred_prob": 0.21872374164307282
+          },
+          "isotonic": {
+            "roc_auc": 0.8999380143289244,
+            "pr_auc": 0.8112091120824988,
+            "brier": 0.08330303603859364,
+            "log_loss": 0.27872689965998204,
+            "ece": 0.002981522944709406,
+            "mean_pred_prob": 0.21869034718697541
+          }
+        },
+        "selected_calibrator": "isotonic",
+        "calibrator_reason": "isotonic achieved lowest OOF Brier (0.08330).",
+        "oof_selected_metrics": {
+          "roc_auc": 0.8999380143289244,
+          "pr_auc": 0.8112091120824988,
+          "brier": 0.08330303603859364,
+          "log_loss": 0.27872689965998204,
+          "ece": 0.002981522944709406,
+          "mean_pred_prob": 0.21869034718697541,
+          "cost_5_to_1": {
+            "threshold": 0.187,
+            "precision": 0.5757150153217568,
+            "recall": 0.7952380952380952,
+            "f1": 0.6679010516960451,
+            "total_cost": 9128.0,
+            "cost_per_applicant": 0.3520654144328306,
+            "confusion_matrix": {
+              "tn": 16934,
+              "fp": 3323,
+              "fn": 1161,
+              "tp": 4509
+            }
+          },
+          "f1_opt": {
+            "threshold": 0.35398230088495575,
+            "precision": 0.8027226065610354,
+            "recall": 0.6343915343915344,
+            "f1": 0.7086986503792729,
+            "total_cost": 11249.0,
+            "cost_per_applicant": 0.4338720253018089,
+            "confusion_matrix": {
+              "tn": 19373,
+              "fp": 884,
+              "fn": 2073,
+              "tp": 3597
+            }
+          }
+        },
+        "test_uncalibrated_metrics": {
+          "roc_auc": 0.9116333498218572,
+          "pr_auc": 0.8283435690167349,
+          "brier": 0.09912480911783211,
+          "log_loss": 0.32130245493726495,
+          "ece": 0.11159783039320793,
+          "mean_pred_prob": 0.3284825791896707
+        },
+        "test_selected_metrics": {
+          "roc_auc": 0.9116566760695817,
+          "pr_auc": 0.8286042678734253,
+          "brier": 0.08007103848663011,
+          "log_loss": 0.26799223405509276,
+          "ece": 0.007204480452322127,
+          "mean_pred_prob": 0.21927833353186896,
+          "cost_5_to_1": {
+            "threshold": 0.187,
+            "precision": 0.5698977106673161,
+            "recall": 0.8251057827926658,
+            "f1": 0.6741573033707865,
+            "total_cost": 2123.0,
+            "cost_per_applicant": 0.32752236963900033,
+            "confusion_matrix": {
+              "tn": 4181,
+              "fp": 883,
+              "fn": 248,
+              "tp": 1170
+            }
+          },
+          "f1_opt": {
+            "threshold": 0.35398230088495575,
+            "precision": 0.790363482671175,
+            "recall": 0.659379407616361,
+            "f1": 0.7189542483660131,
+            "total_cost": 2663.0,
+            "cost_per_applicant": 0.41082999074359766,
+            "confusion_matrix": {
+              "tn": 4816,
+              "fp": 248,
+              "fn": 483,
+              "tp": 935
+            }
+          }
+        }
+      },
+      "blend_xgb_lgbm": {
+        "display_name": "Blend 50/50 (XGB + LGBM)",
+        "is_blend": true,
+        "members": [
+          "xgboost",
+          "lightgbm"
+        ],
+        "weights": [
+          0.5,
+          0.5
+        ],
+        "params_summary": "fixed 0.5*xgboost + 0.5*lightgbm on calibrated probs",
+        "fit_time_5fold_s": 35.819539300049655,
+        "inference_latency_ms_median": 203.08970008045435,
+        "artifact_size_mb": 16.027544021606445,
+        "selected_calibrator": "component (isotonic + isotonic)",
+        "oof_selected_metrics": {
+          "roc_auc": 0.9022436732084427,
+          "pr_auc": 0.8163198060380698,
+          "brier": 0.08267211350065871,
+          "log_loss": 0.2756825816338291,
+          "ece": 0.002099027156440182,
+          "mean_pred_prob": 0.218711112574661,
+          "cost_5_to_1": {
+            "threshold": 0.165,
+            "precision": 0.5344729344729344,
+            "recall": 0.8271604938271605,
+            "f1": 0.6493596400138456,
+            "total_cost": 8985.0,
+            "cost_per_applicant": 0.34654992864581324,
+            "confusion_matrix": {
+              "tn": 16172,
+              "fp": 4085,
+              "fn": 980,
+              "tp": 4690
+            }
+          },
+          "f1_opt": {
+            "threshold": 0.38416246965469775,
+            "precision": 0.8181818181818182,
+            "recall": 0.6285714285714286,
+            "f1": 0.7109515260323159,
+            "total_cost": 11322.0,
+            "cost_per_applicant": 0.4366876229413353,
+            "confusion_matrix": {
+              "tn": 19465,
+              "fp": 792,
+              "fn": 2106,
+              "tp": 3564
+            }
+          }
+        },
+        "test_selected_metrics": {
+          "roc_auc": 0.9111909866821747,
+          "pr_auc": 0.8276143353578843,
+          "brier": 0.08019570920431068,
+          "log_loss": 0.2671542003786791,
+          "ece": 0.008093913884777162,
+          "mean_pred_prob": 0.21993495761418272,
+          "cost_5_to_1": {
+            "threshold": 0.165,
+            "precision": 0.5331244404655326,
+            "recall": 0.8399153737658674,
+            "f1": 0.6522453450164294,
+            "total_cost": 2178.0,
+            "cost_per_applicant": 0.336007405121876,
+            "confusion_matrix": {
+              "tn": 4021,
+              "fp": 1043,
+              "fn": 227,
+              "tp": 1191
+            }
+          },
+          "f1_opt": {
+            "threshold": 0.38416246965469775,
+            "precision": 0.8163992869875223,
+            "recall": 0.6459802538787024,
+            "f1": 0.721259842519685,
+            "total_cost": 2716.0,
+            "cost_per_applicant": 0.4190064794816415,
+            "confusion_matrix": {
+              "tn": 4858,
+              "fp": 206,
+              "fn": 502,
+              "tp": 916
+            }
+          }
+        }
+      },
+      "blend_lr_xgb": {
+        "display_name": "Ref Blend 50/50 (LR + XGB)",
+        "is_blend": true,
+        "members": [
+          "logistic_regression",
+          "xgboost"
+        ],
+        "weights": [
+          0.5,
+          0.5
+        ],
+        "params_summary": "fixed 0.5*logistic_regression + 0.5*xgboost on calibrated probs",
+        "fit_time_5fold_s": 31.248613100033253,
+        "inference_latency_ms_median": 143.19295005407184,
+        "artifact_size_mb": 9.458879470825195,
+        "selected_calibrator": "component (isotonic + isotonic)",
+        "oof_selected_metrics": {
+          "roc_auc": 0.8837937180946183,
+          "pr_auc": 0.7844766743295374,
+          "brier": 0.0933119079066807,
+          "log_loss": 0.31588142955524784,
+          "ece": 0.03274838930254851,
+          "mean_pred_prob": 0.2187006239761429,
+          "cost_5_to_1": {
+            "threshold": 0.201,
+            "precision": 0.5380230442692541,
+            "recall": 0.7823633156966491,
+            "f1": 0.6375853395616241,
+            "total_cost": 9979.0,
+            "cost_per_applicant": 0.38488834034018593,
+            "confusion_matrix": {
+              "tn": 16448,
+              "fp": 3809,
+              "fn": 1234,
+              "tp": 4436
+            }
+          },
+          "f1_opt": {
+            "threshold": 0.3462861477693345,
+            "precision": 0.7512092534174553,
+            "recall": 0.6299823633156967,
+            "f1": 0.6852757793764988,
+            "total_cost": 11673.0,
+            "cost_per_applicant": 0.45022563350946887,
+            "confusion_matrix": {
+              "tn": 19074,
+              "fp": 1183,
+              "fn": 2098,
+              "tp": 3572
+            }
+          }
+        },
+        "test_selected_metrics": {
+          "roc_auc": 0.8886071403106526,
+          "pr_auc": 0.7874985422093509,
+          "brier": 0.09265833010989336,
+          "log_loss": 0.3129825171143313,
+          "ece": 0.029237060289564402,
+          "mean_pred_prob": 0.2198915505936613,
+          "cost_5_to_1": {
+            "threshold": 0.201,
+            "precision": 0.5330776605944392,
+            "recall": 0.7842031029619182,
+            "f1": 0.634703196347032,
+            "total_cost": 2504.0,
+            "cost_per_applicant": 0.3863005245294662,
+            "confusion_matrix": {
+              "tn": 4090,
+              "fp": 974,
+              "fn": 306,
+              "tp": 1112
+            }
+          },
+          "f1_opt": {
+            "threshold": 0.3462861477693345,
+            "precision": 0.7438423645320197,
+            "recall": 0.6389280677009873,
+            "f1": 0.6874051593323217,
+            "total_cost": 2872.0,
+            "cost_per_applicant": 0.44307312557852513,
+            "confusion_matrix": {
+              "tn": 4752,
+              "fp": 312,
+              "fn": 512,
+              "tp": 906
+            }
+          }
+        }
+      }
+    },
+    "plots": {
+      "calibration_curve": "assets\\calibration_curve.png",
+      "roc_pr_curve": "assets\\model_comparison_roc_pr.png"
+    }
+  }
+}

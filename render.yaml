@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: credit-risk-shap
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    envVars:
+      - key: DB_PATH
+        value: /app/data/predictions.db
+    autoDeploy: true

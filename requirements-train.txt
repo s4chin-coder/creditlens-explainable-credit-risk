@@ -1,0 +1,4 @@
+-r requirements.txt
+matplotlib
+seaborn
+lightgbm==4.7.0
