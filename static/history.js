@@ -55,7 +55,7 @@
   }
 
   function fmtDriverValue(rawFeature, value) {
-    if (value === null || value === undefined || value === "Missing") return "Missing";
+    if (value === null || value === undefined || value === "Missing") return "Not provided";
     if (rawFeature === "person_income" || rawFeature === "loan_amnt") return fmtUsd(value);
     if (rawFeature === "loan_to_income") return Number(value).toFixed(3);
     if (
@@ -95,14 +95,14 @@
     addKvRow(dl1, "Age", `${inp.person_age} yrs`);
     addKvRow(dl1, "Income", fmtUsd(inp.person_income));
     addKvRow(dl1, "Housing", String(inp.person_home_ownership));
-      const val = Number(inp.person_emp_length);
-      addKvRow(
-        dl1,
-        "Employment",
-        inp.person_emp_length === null || inp.person_emp_length === undefined
-          ? "Not provided"
-          : `${val} yrs`
-      );
+    const empVal = Number(inp.person_emp_length);
+    addKvRow(
+      dl1,
+      "Employment",
+      inp.person_emp_length === null || inp.person_emp_length === undefined
+        ? "Not provided"
+        : `${empVal} yrs`
+    );
     addKvRow(dl1, "Purpose", String(inp.loan_intent));
     addKvRow(dl1, "Loan Amt", fmtUsd(inp.loan_amnt));
     addKvRow(dl1, "Prior Default", String(inp.cb_person_default_on_file));

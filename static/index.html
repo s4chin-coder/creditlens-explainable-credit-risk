@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>CreditRisk — Underwriting Workbench</title>
+<title>CreditRisk — Risk Console</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231d4ed8'/%3E%3Cpath d='M9 21l4.5-6 4 3.5L23 11' stroke='white' stroke-width='2.6' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -24,14 +24,13 @@
         </span>
         <span class="brand__text">
           <span class="brand__name">CreditRisk</span>
-          <span class="brand__tag">Workbench</span>
+          <span class="brand__tag">Risk Console</span>
         </span>
       </a>
 
       <nav class="topbar__nav" aria-label="Primary">
         <a href="/" class="nav-pill active">Workbench</a>
         <a href="/history" class="nav-pill">History</a>
-        <a href="/docs" class="nav-pill nav-pill--util">API Docs</a>
       </nav>
     </div>
 
@@ -110,25 +109,23 @@
             </div>
           </div>
 
-          <div class="field-grid-2">
+          <div class="field-grid-2 field-grid-2--start">
             <div class="field-group">
               <div class="field-label-row">
-                <label for="person_emp_length">
-                  Employment
-                  <span class="tip-wrap">
-                    <button type="button" class="tip-btn" aria-label="About missing employment history">?</button>
-                    <span class="tip-bubble">Missing employment history is explicitly modeled with a binary indicator because it shows a higher observed default rate (31.7% vs 21.6%).</span>
-                  </span>
-                </label>
-                <label class="inline-check" for="person_emp_missing">
-                  <input type="checkbox" id="person_emp_missing" />
-                  <span>Not provided</span>
-                </label>
+                <label for="person_emp_length">Employment</label>
+                <span class="tip-wrap">
+                  <button type="button" class="tip-btn" aria-label="About missing employment history">?</button>
+                  <span class="tip-bubble">Missing employment history is explicitly modeled with a binary indicator because it shows a higher observed default rate (31.7% vs 21.6%).</span>
+                </span>
               </div>
               <div class="input-wrap">
                 <input class="control control--mono control--suffix" type="number" id="person_emp_length" name="person_emp_length" min="0" max="60" step="any" value="5" placeholder="Not provided" />
                 <span class="input-suffix">yrs</span>
               </div>
+              <label class="inline-check inline-check--below" for="person_emp_missing">
+                <input type="checkbox" id="person_emp_missing" />
+                <span>Not provided</span>
+              </label>
             </div>
 
             <div class="field-group">
@@ -274,6 +271,16 @@
             <div class="scenario-surface__head">
               <h3 class="scenario-surface__title">Benchmark Scenarios</h3>
               <span class="chip-subtle">5 live cases</span>
+            </div>
+            <div class="scenario-list-head" aria-hidden="true">
+              <span>Scenario</span>
+              <div class="scenario-row__facts scenario-row__facts--head">
+                <span class="num">Income</span>
+                <span class="num">Loan</span>
+                <span class="num">LTI</span>
+                <span>Trait</span>
+              </div>
+              <span class="action-col"></span>
             </div>
             <div class="scenario-list" id="emptyScenarioList"></div>
             <p class="scenario-surface__foot">Scenarios run live against the model in preview mode and do not save to History unless you choose to.</p>

@@ -174,7 +174,7 @@
       loanText: "$10,000",
       ltiText: "16.7%",
       traitText: "5 yrs tenure",
-      tip: "Strong income and modest borrowing ratio produce a confident approval.",
+      tip: "Low borrowing ratio drives confident approval.",
       payload: {
         person_age: 30,
         person_income: 60000,
@@ -196,7 +196,7 @@
       loanText: "$10,000",
       ltiText: "25.0%",
       traitText: "Prior default",
-      tip: "Sits near 16.6%: rejected under Cost 5:1 — toggle F1 Optimal to flip live.",
+      tip: "Near 16.6% cutoff — flip to F1 Optimal live.",
       payload: {
         person_age: 25,
         person_income: 40000,
@@ -218,7 +218,7 @@
       loanText: "$10,000",
       ltiText: "16.7%",
       traitText: "Tenure missing",
-      tip: "Same profile as Prime except unreported tenure — watch the risk indicator lift.",
+      tip: "Unreported tenure triggers the missingness lift.",
       payload: {
         person_age: 30,
         person_income: 60000,
@@ -240,7 +240,7 @@
       loanText: "$25,000",
       ltiText: "41.7%",
       traitText: "5 yrs tenure",
-      tip: "Same borrower requesting $25,000 instead of $10,000 triggers a steep risk jump.",
+      tip: "Raising loan to $25k triggers steep risk jump.",
       payload: {
         person_age: 30,
         person_income: 60000,
@@ -262,7 +262,7 @@
       loanText: "$15,000",
       ltiText: "53.6%",
       traitText: "Prior default",
-      tip: "Low income, high borrowing ratio, consolidation purpose, and prior default.",
+      tip: "Low income, high LTI, and prior default.",
       payload: {
         person_age: 24,
         person_income: 28000,
@@ -460,21 +460,12 @@
 
       const facts = document.createElement("div");
       facts.className = "scenario-row__facts";
-      [dc.incomeText, dc.loanText, dc.ltiText].forEach((txt, idx) => {
-        if (idx > 0) {
-          const sep = document.createElement("span");
-          sep.className = "scenario-sep";
-          sep.textContent = "·";
-          facts.appendChild(sep);
-        }
+      [dc.incomeText, dc.loanText, dc.ltiText].forEach((txt) => {
         const sp = document.createElement("span");
+        sp.className = "num";
         sp.textContent = txt;
         facts.appendChild(sp);
       });
-      const sepLast = document.createElement("span");
-      sepLast.className = "scenario-sep";
-      sepLast.textContent = "·";
-      facts.appendChild(sepLast);
       const trait = document.createElement("span");
       trait.className = "scenario-trait";
       trait.textContent = dc.traitText;
