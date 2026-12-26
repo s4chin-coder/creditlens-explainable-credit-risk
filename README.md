@@ -1,4 +1,4 @@
-# Credit Risk Assessment with Explainable ML (Leak-Free XGBoost + Live TreeSHAP)
+# CreditLens — Explainable Credit Risk Assessment
 
 Predicts the **calibrated probability** that a loan applicant will default using **application-time, leak-free features**, applies a **cost-sensitive decision threshold**, and serves **live, consistent TreeSHAP explanations** through a FastAPI service and web UI.
 
@@ -191,8 +191,8 @@ uvicorn main:app --reload               # open http://127.0.0.1:8000 (API docs a
 ### Local Docker (Pending — Docker Not Installed Locally Yet)
 
 ```bash
-docker build -t credit-risk-api:local .
-docker run --rm -p 8000:8000 -e PORT=8000 credit-risk-api:local
+docker build -t creditlens-api:local .
+docker run --rm -p 8000:8000 -e PORT=8000 creditlens-api:local
 ```
 
 ### CI & Render Deployment Prep (Cloud Deploy Pending)

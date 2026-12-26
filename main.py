@@ -1,4 +1,4 @@
-"""FastAPI service serving the leak-free Credit Risk model, live TreeSHAP, and web UI."""
+"""FastAPI service serving CreditLens (leak-free XGBoost, live TreeSHAP, and web UI)."""
 from __future__ import annotations
 
 import json
@@ -45,7 +45,7 @@ async def lifespan(app: FastAPI):
     state.clear()
 
 
-app = FastAPI(title="Credit Risk Assessment API", version="2.0.0", lifespan=lifespan)
+app = FastAPI(title="CreditLens — Explainable Credit Risk Assessment", version="2.0.0", lifespan=lifespan)
 
 
 def _sanitize_for_json(obj: Any) -> Any:

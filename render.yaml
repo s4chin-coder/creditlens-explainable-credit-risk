@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: credit-risk-shap
+    name: creditlens-api
     runtime: docker
     plan: free
     dockerfilePath: ./Dockerfile

@@ -1,4 +1,4 @@
-"""Phase 1 reproducible training script for Credit Risk Assessment.
+"""Phase 1 reproducible training script for CreditLens (Explainable Credit Risk Assessment).
 
 Run:  python train.py
 Outputs:
